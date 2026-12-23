@@ -30,6 +30,9 @@ function toast(msg, type = 'info', desc = '') {
             (desc ? '<p class="nb-toast-desc">' + escapeHtmlPanel(desc) + '</p>' : '') +
         '</div>';
     cont.appendChild(el);
+    while (cont.children.length > 3) {
+        cont.removeChild(cont.firstElementChild);
+    }
     setTimeout(() => {
         el.classList.add('nb-toast-out');
         setTimeout(() => el.remove(), 300);
