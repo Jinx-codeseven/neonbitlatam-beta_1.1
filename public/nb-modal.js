@@ -39,22 +39,18 @@
             box-shadow: 0 0 30px rgba(0, 229, 255, 0.3), 0 15px 35px rgba(0, 0, 0, 0.85);
         }
 
-        .nb-store-modal-x {
-            position: absolute;
-            top: 10px;
-            right: 14px;
-            background: transparent;
-            border: none;
-            color: #8c96b8;
-            font-size: 20px;
-            font-weight: 800;
-            line-height: 1;
-            cursor: pointer;
-            transition: color 0.15s ease;
+        .nb-store-modal-icon {
+            width: 46px;
+            height: 46px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        .nb-store-modal-x:hover {
-            color: #ffffff;
+        .nb-store-modal-icon svg {
+            width: 46px;
+            height: 46px;
         }
 
         .nb-store-modal-title {
@@ -112,7 +108,12 @@
             const tipo = opciones.tipo === 'info' ? ' info' : '';
             overlay.innerHTML =
                 '<div class="nb-store-modal-box' + tipo + '">' +
-                    '<button type="button" class="nb-store-modal-x" aria-label="Cerrar">&times;</button>' +
+                    '<div class="nb-store-modal-icon">' +
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="' + (opciones.tipo === 'info' ? '#00e5ff' : '#ff3366') + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+                            '<line x1="5" y1="5" x2="19" y2="19"></line>' +
+                            '<line x1="19" y1="5" x2="5" y2="19"></line>' +
+                        '</svg>' +
+                    '</div>' +
                     '<h3 class="nb-store-modal-title"></h3>' +
                     '<p class="nb-store-modal-msg"></p>' +
                     '<button type="button" class="nb-store-modal-btn"></button>' +
@@ -132,7 +133,6 @@
             };
 
             btn.addEventListener('click', cerrar);
-            overlay.querySelector('.nb-store-modal-x').addEventListener('click', cerrar);
             overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(); });
             document.addEventListener('keydown', onKey);
             document.body.appendChild(overlay);
