@@ -728,7 +728,36 @@ async function generateAIResponse(ownerId, incomingText, senderName, remoteJid) 
       reglasBase +
       'Cliente actual: ' + senderName + '.';
 
-    if (MISTRAL_API_KEY) {
+    let texto = null;
+
+    if (GEMINI_API_KEY) {
+      const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+
+      for (const modelo of modelos) {
+        const urlGem = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${GEMINI_API_KEY}`;
+        const response = await fetch(urlGem, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: systemInstruction + '\n\nÚltimo mensaje del cliente: ' + incomingText }]
+              }
+            ]
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          console.error('⚠️ Error Gemini (' + modelo + '):', response.status, JSON.stringify(data));
+          continue;
+        }
+        texto = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+        if (texto) break;
+      }
+    }
+
+    if (!texto && MISTRAL_API_KEY) {
       try {
         const respMist = await fetch('https://api.mistral.ai/v1/chat/completions', {
           method: 'POST',
@@ -745,41 +774,13 @@ async function generateAIResponse(ownerId, incomingText, senderName, remoteJid) 
         if (respMist.ok) {
           const dataMist = await respMist.json();
           const textoMist = dataMist?.choices?.[0]?.message?.content;
-          if (textoMist && textoMist.trim()) return textoMist.trim();
+          if (textoMist && textoMist.trim()) texto = textoMist.trim();
         } else {
           console.error('⚠️ Error Mistral chat (' + MISTRAL_CHAT_MODEL + '):', respMist.status, (await respMist.text()).slice(0, 300));
         }
       } catch (errMist) {
-        console.error('Error Mistral chat, usando Gemini de respaldo:', errMist.message);
+        console.error('Error Mistral chat:', errMist.message);
       }
-    }
-
-    if (!GEMINI_API_KEY) return null;
-
-    const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
-    let texto = null;
-
-    for (const modelo of modelos) {
-      const urlGem = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${GEMINI_API_KEY}`;
-      const response = await fetch(urlGem, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [{ text: systemInstruction + '\n\nÚltimo mensaje del cliente: ' + incomingText }]
-            }
-          ]
-        })
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        console.error('⚠️ Error Gemini (' + modelo + '):', response.status, JSON.stringify(data));
-        continue;
-      }
-      texto = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-      if (texto) break;
     }
 
     return texto ? texto.trim() : null;
@@ -2878,8 +2879,8 @@ async function analizarComprobanteConGemini(imagenBase64, mimeType) {
     '4. En "montoNumerico", devuelve el número en formato decimal estándar (ejemplo: si dice "Bs. 1.540,50" devuelve 1540.50).\n' +
     '5. Extrae con exactitud los datos del DESTINATARIO (a quién le cayó el dinero): teléfono, cédula/RIF o correo/ID de Binance.';
 
-  let textoRaw = await analizarComprobanteConMistral(base64Data, tipoMime, promptAuditoria);
-  const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+  let textoRaw = '';
+  const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
 
   for (const modelo of modelos) {
     if (textoRaw.trim()) break;
@@ -2907,6 +2908,10 @@ async function analizarComprobanteConGemini(imagenBase64, mimeType) {
     }
     textoRaw = dataGemini?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     if (textoRaw.trim()) break;
+  }
+
+  if (!textoRaw.trim()) {
+    textoRaw = await analizarComprobanteConMistral(base64Data, tipoMime, promptAuditoria);
   }
 
   if (!textoRaw.trim()) {
