@@ -12,6 +12,35 @@
         <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
         <link rel="shortcut icon" href="bin/pageicon.ico" type="image/x-icon">
         <link rel='stylesheet' href='style.css'>
+        <style>
+            .banner-dots { display: none; gap: 7px; justify-content: center; margin-top: 14px; position: relative; z-index: 5; }
+            .banner-dot { width: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.25); border: none; padding: 0; cursor: pointer; transition: all .3s ease; }
+            .banner-dot:hover { background: rgba(255,255,255,.55); }
+            .banner-dot.active { width: 24px; background: #00b4ff; box-shadow: 0 0 10px rgba(0,180,255,.65); }
+
+            .nb-footer { margin-top: 56px; border-top: 1px solid rgba(0,180,255,.15); background: rgba(4,7,14,.95); }
+            .nb-footer-inner { max-width: 1200px; margin: 0 auto; padding: 44px 24px 0; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 36px; }
+            .nb-footer-brand .nametext { font-size: 1.6rem; margin-bottom: 12px; display: inline-block; }
+            .nb-footer-brand p { font-size: .85rem; color: #94a3b8; line-height: 1.7; max-width: 280px; }
+            .nb-footer-social { display: flex; gap: 10px; margin-top: 18px; }
+            .nb-footer-social a { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; color: #cbd5e1; transition: all .25s; }
+            .nb-footer-social a:hover { border-color: rgba(0,180,255,.5); color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
+            .nb-footer-col h4 { font-size: .72rem; letter-spacing: .12em; color: #e2e8f0; margin-bottom: 16px; font-weight: 700; }
+            .nb-footer-col a { display: block; font-size: .84rem; color: #94a3b8; margin-bottom: 12px; transition: color .2s; }
+            .nb-footer-col a:hover { color: #00b4ff; }
+            .nb-footer-bar { max-width: 1200px; margin: 36px auto 0; padding: 20px 24px; border-top: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+            .nb-secure-badge { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 10px 16px; }
+            .nb-secure-icon { width: 34px; height: 34px; border-radius: 10px; background: rgba(0,180,255,.12); display: flex; align-items: center; justify-content: center; color: #00b4ff; flex-shrink: 0; }
+            .nb-secure-badge strong { display: block; font-size: .8rem; color: #f1f5f9; }
+            .nb-secure-badge span { font-size: .7rem; color: #94a3b8; }
+            .nb-footer-pay { display: flex; align-items: center; gap: 10px; font-size: .68rem; letter-spacing: .1em; color: #94a3b8; font-weight: 700; }
+            .nb-pay-chip { display: flex; align-items: center; gap: 7px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 99px; padding: 7px 14px; font-size: .74rem; color: #e2e8f0; font-weight: 600; letter-spacing: 0; }
+            .nb-pay-dot { width: 7px; height: 7px; border-radius: 99px; background: #fbbf24; }
+            .nb-pay-dot.pm { background: #22c55e; }
+            .nb-footer-copy { max-width: 1200px; margin: 0 auto; padding: 16px 24px 22px; text-align: center; font-size: .72rem; color: #64748b; }
+            @media (max-width: 860px) { .nb-footer-inner { grid-template-columns: 1fr 1fr; } .nb-footer-bar { flex-direction: column; } }
+            @media (max-width: 520px) { .nb-footer-inner { grid-template-columns: 1fr; } }
+        </style>
         <title>NeonBit</title>
     </head>
 
@@ -110,6 +139,39 @@ if (track) {
     const slides = Array.from(track.children);
     const total = listaBanners.length;
 
+    const dotsBox = document.getElementById('banner-dots');
+    let dots = [];
+
+    function actualizarDots() {
+        dots.forEach(function(d, i) {
+            d.classList.toggle('active', i === indice);
+        });
+    }
+
+    if (dotsBox && total > 1) {
+        dotsBox.style.display = 'flex';
+        dotsBox.innerHTML = listaBanners.map(function(_, i) {
+            return '<button type="button" class="banner-dot" data-i="' + i + '" aria-label="Banner ' + (i + 1) + '"></button>';
+        }).join('');
+        dots = Array.from(dotsBox.children);
+        dots.forEach(function(d) {
+            d.addEventListener('click', function(event) {
+                event.stopPropagation();
+                const destino = Number(d.dataset.i);
+                if (bloqueado || destino === indice) return;
+                const anchoBanner = track.parentElement.clientWidth;
+                bloqueado = true;
+                indice = destino;
+                track.style.transition = 'transform 0.45s ease-in-out';
+                track.style.transform = 'translate3d(-' + (indice * anchoBanner) + 'px, 0, 0)';
+                setTimeout(function() { bloqueado = false; }, 470);
+                actualizarDots();
+            });
+        });
+    }
+
+    actualizarDots();
+
     function ajustarAnchoBanners() {
     const anchoBanner = track.parentElement.clientWidth;
 
@@ -129,6 +191,7 @@ function moverSiguiente() {
 
     bloqueado = true;
     indice++;
+    actualizarDots();
 
     const anchoBanner = track.parentElement.clientWidth;
 
@@ -141,6 +204,7 @@ function moverSiguiente() {
             track.style.transition = 'none';
             indice = 0;
             track.style.transform = 'translate3d(0, 0, 0)';
+            actualizarDots();
         }
 
         bloqueado = false;
@@ -208,6 +272,8 @@ window.addEventListener('resize', () => {
 
     <button id="banner-prev" class="banner-arrow banner-prev" type="button">‹</button>
     <button id="banner-next" class="banner-arrow banner-next" type="button">›</button>
+
+    <div class="banner-dots" id="banner-dots"></div>
 </div>
 
 
@@ -418,5 +484,68 @@ window.addEventListener('resize', () => {
 
         document.addEventListener('DOMContentLoaded', cargarJuegosTiendaHome);
     </script>
+
+<footer class="nb-footer">
+    <div class="nb-footer-inner">
+        <div class="nb-footer-brand">
+            <h2 class="nametext">NEON<span class="nametext2">BIT</span></h2>
+            <p>Tu tienda de recargas gamer. Entregas al instante y el mejor precio garantizado en toda Latinoam&eacute;rica.</p>
+            <div class="nb-footer-social">
+                <a href="#" aria-label="Instagram">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                </a>
+                <a href="#" aria-label="Facebook">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                </a>
+                <a href="#" aria-label="Telegram">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+                </a>
+            </div>
+        </div>
+
+        <div class="nb-footer-col">
+            <h4>AYUDA</h4>
+            <a href="#">&iquest;C&oacute;mo comprar?</a>
+            <a href="#">Programa Resellers</a>
+            <a href="#">Contactar Agente</a>
+            <a href="#">Preguntas Frecuentes</a>
+        </div>
+
+        <div class="nb-footer-col">
+            <h4>CATEGOR&Iacute;AS</h4>
+            <a href="index.html#juegos">Todo el Cat&aacute;logo</a>
+            <a href="index.html#juegos">Juegos de Recarga</a>
+            <a href="index.html#giftcard">Gift Cards</a>
+            <a href="index.html#programas">Otros Servicios</a>
+        </div>
+
+        <div class="nb-footer-col">
+            <h4>SOPORTE Y LEGAL</h4>
+            <a href="#">T&eacute;rminos y Condiciones</a>
+            <a href="#">Pol&iacute;tica de Privacidad</a>
+            <a href="#">Pol&iacute;ticas de Reembolso</a>
+        </div>
+    </div>
+
+    <div class="nb-footer-bar">
+        <div class="nb-secure-badge">
+            <div class="nb-secure-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <div>
+                <strong>Compra 100% Segura</strong>
+                <span>Encriptaci&oacute;n SSL de grado bancario</span>
+            </div>
+        </div>
+
+        <div class="nb-footer-pay">
+            ACEPTAMOS:
+            <span class="nb-pay-chip"><span class="nb-pay-dot"></span>Binance Pay</span>
+            <span class="nb-pay-chip"><span class="nb-pay-dot pm"></span>Pago M&oacute;vil</span>
+        </div>
+    </div>
+
+    <div class="nb-footer-copy">&copy; 2026 NeonBit. Todos los derechos reservados.</div>
+</footer>
 </body>
 </html>
