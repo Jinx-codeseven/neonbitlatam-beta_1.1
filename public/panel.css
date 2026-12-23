@@ -3013,3 +3013,144 @@ button[onclick*="addStoreBannerRow"]:hover {
     letter-spacing: 0.08em;
     color: #94a3b8;
 }
+
+/* ==========================================
+   TARJETA COMPACTA DE PAQUETE (mini + hover Editar)
+   ========================================== */
+#juego-paquetes-list .pkg-row.pkg-card-v2,
+.pkg-row.pkg-card-v2 {
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden;
+}
+
+#juego-paquetes-list .pkg-row.pkg-card-v2.open,
+.pkg-row.pkg-card-v2.open {
+    border-color: rgba(34, 211, 238, 0.55) !important;
+    border-top-color: rgba(34, 211, 238, 0.55) !important;
+    border-bottom-color: rgba(34, 211, 238, 0.55) !important;
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.12) !important;
+}
+
+.pkg-card-mini {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.8rem 1.1rem;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s ease;
+}
+
+.pkg-card-mini:hover {
+    background: rgba(34, 211, 238, 0.06);
+}
+
+.pkg-card-mini .pkg-mini-logo {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.8rem;
+    object-fit: cover;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    background: #020617;
+    flex-shrink: 0;
+}
+
+.pkg-card-mini .pkg-mini-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.pkg-card-mini .pkg-titulo {
+    font-size: 13px;
+    font-weight: 900;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.pkg-card-mini .pkg-mini-precio {
+    font-size: 11px;
+    font-weight: 800;
+    color: #6ee7b7;
+    margin: 0;
+}
+
+.pkg-card-mini .pkg-mini-caret {
+    color: #7dd3fc;
+    font-size: 13px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.pkg-row.pkg-card-v2.open .pkg-mini-caret {
+    transform: rotate(180deg);
+}
+
+.pkg-card-mini .pkg-mini-delete {
+    position: relative;
+    z-index: 3;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.7rem;
+    background: rgba(244, 63, 94, 0.1);
+    border: 1px solid rgba(244, 63, 94, 0.35);
+    color: #fda4af;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease;
+}
+
+.pkg-card-mini .pkg-mini-delete:hover {
+    background: rgba(244, 63, 94, 0.28);
+}
+
+.pkg-card-mini .pkg-mini-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 2;
+}
+
+.pkg-card-mini:hover .pkg-mini-overlay {
+    opacity: 1;
+}
+
+.pkg-card-mini .pkg-mini-overlay-text {
+    padding: 0.45rem 1.1rem;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.16);
+    border: 1px solid rgba(34, 211, 238, 0.65);
+    color: #a5f3fc;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.3);
+}
+
+#juego-paquetes-list .pkg-card-body,
+.pkg-card-body {
+    display: none;
+    padding: 0.9rem 1.1rem 1.05rem;
+    flex-direction: column;
+    gap: 0.85rem;
+    border-top: 1px solid rgba(51, 65, 85, 0.5) !important;
+    border-bottom: 0 !important;
+}
+
+#juego-paquetes-list .pkg-row.pkg-card-v2.open .pkg-card-body,
+.pkg-row.pkg-card-v2.open .pkg-card-body {
+    display: flex;
+}
