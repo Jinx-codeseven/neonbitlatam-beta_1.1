@@ -3218,3 +3218,35 @@ button[onclick*="addStoreBannerRow"]:hover {
     padding: 0.45rem 0.7rem;
     font-size: 12px;
 }
+
+/* ==========================================
+   CUADROS UNIFORMES + TIPOGRAFÍA UNIFICADA
+   ========================================== */
+/* Todos los cuadritos colapsados con el mismo tamaño (cuadrado) */
+#juego-paquetes-list .pkg-row.pkg-card-v2:not(.open),
+.pkg-row.pkg-card-v2:not(.open) {
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    justify-content: center;
+}
+
+/* El cuadrito expandido nunca usa aspect-ratio */
+#juego-paquetes-list .pkg-row.pkg-card-v2.open,
+.pkg-row.pkg-card-v2.open {
+    aspect-ratio: auto !important;
+}
+
+/* Título (texto superior) con el mismo formato que el precio */
+.pkg-card-mini .pkg-titulo,
+.pkg-card-mini .pkg-mini-precio {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 12.5px !important;
+    font-weight: 900 !important;
+    line-height: 1.35 !important;
+    letter-spacing: 0.02em !important;
+    margin: 0 !important;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
