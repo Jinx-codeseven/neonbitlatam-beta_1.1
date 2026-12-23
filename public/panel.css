@@ -3266,3 +3266,11 @@ button[onclick*="addStoreBannerRow"]:hover {
     font-weight: 600 !important;
     color: #64748b !important;
 }
+
+/* ==========================================
+   ALINEACIÓN: anular margen extra de space-y
+   ========================================== */
+#juego-paquetes-list > .pkg-row {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
