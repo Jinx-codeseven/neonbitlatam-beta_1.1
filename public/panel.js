@@ -26,7 +26,7 @@ function toast(msg, type = 'info', desc = '') {
     const cont = document.getElementById('toast-container');
     if (!cont) return;
     const estilos = {
-        info:    { border: 'rgba(34,211,238,0.55)',  glow: 'rgba(34,211,238,0.25)',  icon: '💎', title: 'text-cyan-300' },
+        info:    { border: 'rgba(34,211,238,0.55)',  glow: 'rgba(34,211,238,0.25)',  icon: '✅', title: 'text-cyan-300' },
         success: { border: 'rgba(52,211,153,0.55)',  glow: 'rgba(52,211,153,0.25)',  icon: '✅', title: 'text-emerald-300' },
         error:   { border: 'rgba(251,113,133,0.6)',  glow: 'rgba(251,113,133,0.3)',  icon: '❌', title: 'text-rose-300' },
         warn:    { border: 'rgba(251,191,36,0.55)',  glow: 'rgba(251,191,36,0.25)',  icon: '⚠️', title: 'text-amber-300' }
@@ -733,7 +733,7 @@ function togglePkgEdit(row) {
     if (!row) return;
     const abierto = row.classList.toggle('open');
     const lbl = row.querySelector('.pkg-mini-edit-text');
-    if (lbl) lbl.textContent = abierto ? 'Cerrar edición ✕' : '✏️ Editar';
+    if (lbl) lbl.textContent = abierto ? 'Cerrar edición ✕' : 'Editar';
 }
 
 function actualizarTituloPkg(input) {
@@ -819,7 +819,7 @@ function addGamePackageRow(pkg = { cantidad: '', precio: '', central_id: '', log
             '</div>' +
             '<span class="pkg-mini-caret">▾</span>' +
             '<button type="button" onclick="event.stopPropagation(); this.closest(\'.pkg-row\').remove()" class="pkg-mini-delete" title="Eliminar paquete">🗑</button>' +
-            '<div class="pkg-mini-overlay"><span class="pkg-mini-overlay-text pkg-mini-edit-text">✏️ Editar</span></div>' +
+            '<div class="pkg-mini-overlay"><span class="pkg-mini-overlay-text pkg-mini-edit-text">Editar</span></div>' +
         '</div>' +
 
         '<div class="pkg-card-body">' +
@@ -1076,7 +1076,7 @@ function editGameCatalogItem(id) {
         pkgs.forEach(p => addGamePackageRow(p));
     }
 
-    document.getElementById('juego-form-title').innerHTML = '<span>✏️</span> <span>Editando: ' + escapeHtmlPanel(g.nombre) + '</span>';
+    document.getElementById('juego-form-title').innerHTML = '<span>Editando: ' + escapeHtmlPanel(g.nombre) + '</span>';
     document.getElementById('juego-submit-label').textContent = 'Actualizar Juego';
     document.getElementById('btn-cancelar-juego').classList.remove('hidden');
 
@@ -2839,7 +2839,7 @@ function toggleBannerEdit(row) {
     if (!row) return;
     const abierto = row.classList.toggle('open');
     const lbl = row.querySelector('.bn-mini-edit-text');
-    if (lbl) lbl.textContent = abierto ? 'Cerrar edición ✕' : '✏️ Editar';
+    if (lbl) lbl.textContent = abierto ? 'Cerrar edición ✕' : 'Editar';
 }
 
 function actualizarEtiquetaBanner(input) {
@@ -2872,7 +2872,7 @@ function addStoreBannerRow(b = { fondo: '', logo: '', etiqueta: '', enlace: '' }
             '</div>' +
             '<span class="bn-mini-caret">▾</span>' +
             '<button type="button" onclick="event.stopPropagation(); this.closest(\'.banner-item-row\').remove()" class="bn-mini-delete" title="Eliminar banner">🗑</button>' +
-            '<div class="bn-mini-overlay"><span class="bn-mini-overlay-text bn-mini-edit-text">✏️ Editar</span></div>' +
+            '<div class="bn-mini-overlay"><span class="bn-mini-overlay-text bn-mini-edit-text">Editar</span></div>' +
         '</div>' +
 
         '<div class="bn-card-body">' +
@@ -2948,7 +2948,7 @@ const gradiente_fin =
                 banners
             });
 
-        toast('✅ Diseño, tiempo (' + banner_tiempo + 's) y banners actualizados');
+        toast('Banners actualizados');
     } catch (e) {
         toast(e.message, 'error');
     }
