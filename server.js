@@ -2310,7 +2310,7 @@ async function consultarPasesDisponiblesPagostore(uid) {
 
     const nivelesLibres = [];
     [6, 10, 15, 20, 25, 30].forEach(function(nv) {
-      const regexUI = new RegExp('(?:Aumento|Mejora|Level\\s*Up|Pase)[^\\n"\\}]{0,120}?(?:Nivel|Level|Lv\\.?)\\s*' + nv + '\\b', 'i');
+      const regexUI = new RegExp('(?:Aumento|Mejora|Level\\s*Up|Pase)[^"\\}]{0,120}?(?:Nivel|Level|Lv\\.?)\\s*' + nv + '\\b', 'i');
       const regexJson = new RegExp('(?:Nivel|Level|Lv\\.?)\\s*' + nv + '\\b|"level"\\s*:\\s*' + nv + '\\b', 'i');
       const enJson = Boolean(itemsJsonDetectado) && regexJson.test(itemsJsonDetectado);
       const enUi = regexUI.test(textoFuente);
@@ -4054,13 +4054,30 @@ async function consultarPagostoreDesdeTablet(uid) {
     await escribirYEnviarId(page, uid);
   }
 
+  await page.evaluate(async () => {
+    for (let ronda = 0; ronda < 3; ronda++) {
+      let clics = 0;
+      const candidatos = Array.from(document.querySelectorAll('button, a, div, span'));
+      for (const el of candidatos) {
+        const txt = ((el.innerText || el.textContent || '') + '').trim().toLowerCase();
+        if (txt.length > 0 && txt.length < 30 && /ver\\s*m[aá]s|mostrar\\s*m[aá]s|ver\\s*todo|cargar\\s*m[aá]s|see\\s*more|show\\s*more|view\\s*more/.test(txt)) {
+          try { el.click(); clics++; } catch (e) {}
+        }
+      }
+      window.scrollTo(0, document.body.scrollHeight);
+      await new Promise(r => setTimeout(r, 800));
+      if (!clics) break;
+    }
+  }).catch(() => {});
+  await new Promise(r => setTimeout(r, 500));
+
   const diag = await page.evaluate(() => {
     const texto = document.body.innerText || '';
     const okLogin = /Nombre\\s*de\\s*usuario|ID\\s*de\\s*jugador:\\s*\\d+/i.test(texto);
     const libres = [];
     if (okLogin) {
       [6, 10, 15, 20, 25, 30].forEach(nv => {
-        const regex = new RegExp('(?:Aumento|Mejora|Level\\\\s*Up)[^\\\\n]{0,80}Nivel\\\\s*' + nv + '\\\\b', 'i');
+        const regex = new RegExp('(?:Aumento|Mejora|Level\\\\s*Up|Pase)[^"]{0,120}?(?:Nivel|Level|Lv\\\\.?)\\\\s*' + nv + '\\\\b', 'i');
         if (regex.test(texto)) libres.push(nv);
       });
     }
