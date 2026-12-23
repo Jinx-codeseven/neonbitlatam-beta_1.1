@@ -80,7 +80,7 @@
             .nb-ver-mas { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; background: rgba(15,20,34,.9); border: 1px solid rgba(0,180,255,.3); border-radius: 10px; color: #38bdf8; font-size: .8rem; font-weight: 800; cursor: pointer; letter-spacing: .03em; white-space: nowrap; transition: all .2s; flex-shrink: 0; }
             .nb-ver-mas:hover { color: #00b4ff; border-color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
             .nb-buscador-oculto { display: none; }
-            #input-buscador-home.nb-buscador-visible { display: block; width: 100%; max-width: 1000px; margin: 0 auto 14px auto; }
+            #input-buscador-home.nb-buscador-visible { display: block; flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; }
             @media (max-width: 768px) {
                 .nav-bar { position: relative; }
                 .nb-menu-btn { display: flex; }
@@ -380,6 +380,7 @@ window.addEventListener('resize', () => {
             <!-- ENCABEZADO + BUSCADOR -->
             <div class="seccion-header-juegos">
                 <div class="seccion-titulo-badge" id="titulo-categoria">Recargas Directas</div>
+                <input type="text" id="input-buscador-home" class="buscador-juegos-input nb-buscador-oculto" placeholder="Buscar..." onkeyup="filtrarJuegosHome(this.value)">
                 <div class="nb-header-actions">
                     <button type="button" class="nb-lupa-btn" id="nb-lupa-btn" aria-label="Buscar">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -387,7 +388,6 @@ window.addEventListener('resize', () => {
                     <button type="button" class="nb-ver-mas" id="nb-ver-mas">Ver m&aacute;s</button>
                 </div>
             </div>
-            <input type="text" id="input-buscador-home" class="buscador-juegos-input nb-buscador-oculto" placeholder="Buscar..." onkeyup="filtrarJuegosHome(this.value)">
 
             <!-- AVISO CATEGORÍA PRÓXIMAMENTE -->
             <div id="aviso-proximamente" style="display:none; text-align:center; padding:45px 20px; background:rgba(12,16,28,0.85); border:1px solid rgba(0,180,255,0.3); border-radius:16px; max-width:1000px; margin:0 auto;">
