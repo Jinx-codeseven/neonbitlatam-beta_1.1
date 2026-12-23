@@ -3524,3 +3524,170 @@ button[onclick*="addStoreBannerRow"]:hover {
     background: rgba(51, 65, 85, 0.6);
     color: #ffffff;
 }
+
+/* ==========================================
+   BANNERS PROMOCIONALES EN CUADRÍCULA
+   ========================================== */
+#diseno-banners-list.bn-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 260px)) !important;
+    gap: 0.8rem !important;
+    justify-content: start;
+}
+
+#diseno-banners-list > .banner-item-row {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.bn-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(160deg, rgba(15, 21, 40, 0.96), rgba(8, 12, 26, 0.98));
+    border: 1px solid rgba(236, 72, 153, 0.25);
+    border-radius: 1.1rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bn-card:hover {
+    border-color: rgba(236, 72, 153, 0.5);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+}
+
+#diseno-banners-list .banner-item-row.open {
+    grid-column: 1 / -1;
+    border-color: rgba(236, 72, 153, 0.55);
+    box-shadow: 0 0 22px rgba(236, 72, 153, 0.14);
+}
+
+.bn-card-mini {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+}
+
+.bn-card-mini .bn-mini-fondo {
+    width: 100%;
+    aspect-ratio: 16 / 8;
+    object-fit: cover;
+    background: #020617;
+    border-bottom: 1px solid rgba(236, 72, 153, 0.2);
+}
+
+.bn-card-mini .bn-mini-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.65rem 0.75rem 0.75rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.bn-card-mini .bn-mini-titulo {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    font-weight: 900;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.bn-card-mini .bn-mini-sub {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.bn-card-mini .bn-mini-caret {
+    position: absolute;
+    bottom: 0.65rem;
+    right: 0.7rem;
+    color: #f9a8d4;
+    font-size: 13px;
+    transition: transform 0.2s ease;
+}
+
+.bn-card.open .bn-mini-caret {
+    transform: rotate(180deg);
+}
+
+.bn-card-mini .bn-mini-delete {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    z-index: 3;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.65rem;
+    background: rgba(244, 63, 94, 0.14);
+    border: 1.5px solid rgba(244, 63, 94, 0.4);
+    color: #fda4af;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.bn-card-mini .bn-mini-delete:hover {
+    background: rgba(244, 63, 94, 0.3);
+}
+
+.bn-card-mini .bn-mini-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+}
+
+.bn-card-mini:hover .bn-mini-overlay {
+    opacity: 1;
+}
+
+.bn-card-mini .bn-mini-overlay-text {
+    padding: 0.45rem 1.1rem;
+    border-radius: 999px;
+    background: rgba(236, 72, 153, 0.16);
+    border: 1px solid rgba(236, 72, 153, 0.65);
+    color: #f9a8d4;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    box-shadow: 0 0 18px rgba(236, 72, 153, 0.3);
+}
+
+#diseno-banners-list .bn-card-body,
+.bn-card .bn-card-body {
+    display: none;
+    padding: 0.9rem 1rem 1rem;
+    border-top: 1px solid rgba(236, 72, 153, 0.18);
+}
+
+#diseno-banners-list .banner-item-row.open .bn-card-body,
+.bn-card.open .bn-card-body {
+    display: block;
+}
+
+.bn-field-label {
+    display: block;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #f9a8d4;
+    margin-bottom: 4px;
+}

@@ -1077,7 +1077,19 @@
 
 
 
-        <div id="diseno-banners-list" class="space-y-4"></div>
+        <!-- BANNERS PROMOCIONALES (cuadritos colapsables) -->
+        <div class="manual-neon-shell p-5 sm:p-6 rounded-3xl space-y-4">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-pink-300">🖼️ Banners Promocionales</h2>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Toca un banner para editarlo</p>
+                </div>
+                <button type="button" onclick="addStoreBannerRow()" class="px-4 py-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/50 text-pink-200 font-extrabold text-xs transition shrink-0">
+                    + Agregar Banner
+                </button>
+            </div>
+            <div id="diseno-banners-list" class="bn-grid"></div>
+        </div>
 
         <!-- CONTROLES DE TIEMPO Y EFECTO DE MOVIMIENTO (DEBAJO DEL BANNER) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">

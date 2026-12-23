@@ -2835,6 +2835,25 @@ async function loadStoreAppearance() {
 }
 
 
+function toggleBannerEdit(row) {
+    if (!row) return;
+    const abierto = row.classList.toggle('open');
+    const lbl = row.querySelector('.bn-mini-edit-text');
+    if (lbl) lbl.textContent = abierto ? 'Cerrar edición ✕' : '✏️ Editar';
+}
+
+function actualizarEtiquetaBanner(input) {
+    const row = input.closest('.banner-item-row');
+    const t = row?.querySelector('.bn-mini-titulo');
+    if (t) t.textContent = (input.value || '').trim() || 'Banner sin etiqueta';
+}
+
+function actualizarSubBanner(input) {
+    const row = input.closest('.banner-item-row');
+    const t = row?.querySelector('.bn-mini-sub');
+    if (t) t.textContent = (input.value || '').trim() || 'Sin fondo';
+}
+
 function addStoreBannerRow(b = { fondo: '', logo: '', etiqueta: '', enlace: '' }) {
     const list = document.getElementById('diseno-banners-list');
     if (!list) return;
@@ -2843,45 +2862,51 @@ function addStoreBannerRow(b = { fondo: '', logo: '', etiqueta: '', enlace: '' }
     const logoPrev = (b.logo || '').trim() || 'https://placehold.co';
 
     const row = document.createElement('div');
-    row.className = 'banner-item-row manual-field-card manual-glow-pink p-4 sm:p-5 space-y-4';
+    row.className = 'banner-item-row bn-card';
     row.innerHTML =
-        '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">' +
-            '<span class="text-xs font-black text-pink-300 flex items-center gap-2"><span>Banner Promocional</span></span>' +
-            '<button type="button" onclick="this.closest(\'.banner-item-row\').remove()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 text-xs font-bold transition">Eliminar</button>' +
+        '<div class="bn-card-mini" onclick="toggleBannerEdit(this.closest(\'.banner-item-row\'))">' +
+            '<img src="' + escapeHtmlPanel(fondoPrev) + '" onerror="this.src=\'https://placehold.co\'" class="bn-mini-fondo">' +
+            '<div class="bn-mini-info">' +
+                '<p class="bn-mini-titulo">' + escapeHtmlPanel((b.etiqueta || '').trim() || 'Banner sin etiqueta') + '</p>' +
+                '<p class="bn-mini-sub">' + escapeHtmlPanel((b.fondo || '').trim() || 'Sin fondo') + '</p>' +
+            '</div>' +
+            '<span class="bn-mini-caret">▾</span>' +
+            '<button type="button" onclick="event.stopPropagation(); this.closest(\'.banner-item-row\').remove()" class="bn-mini-delete" title="Eliminar banner">🗑</button>' +
+            '<div class="bn-mini-overlay"><span class="bn-mini-overlay-text bn-mini-edit-text">✏️ Editar</span></div>' +
         '</div>' +
 
-        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
-            '<div class="space-y-1.5">' +
-                '<label class="text-[11px] font-bold text-slate-300 block">Imagen de Fondo del Banner (URL o bin/...)</label>' +
-                '<div class="flex items-center gap-2.5">' +
-                    '<img src="' + escapeHtmlPanel(fondoPrev) + '" onerror="this.src=\'https://placehold.co\'" class="bn-fondo-prev w-16 h-10 rounded-lg object-cover border border-pink-400/40 bg-slate-950 shrink-0">' +
-                    '<input type="text" oninput="this.previousElementSibling.src = this.value || \'https://placehold.co\'" class="bn-fondo manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-white" placeholder="Ej: bin/bannernaruto.webp" value="' + escapeHtmlPanel(b.fondo || '') + '">' +
+        '<div class="bn-card-body">' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+                '<div class="space-y-1.5">' +
+                    '<label class="bn-field-label">Imagen de Fondo del Banner (URL o bin/...)</label>' +
+                    '<div class="flex items-center gap-2.5">' +
+                        '<img src="' + escapeHtmlPanel(fondoPrev) + '" onerror="this.src=\'https://placehold.co\'" class="bn-fondo-prev w-16 h-10 rounded-lg object-cover border border-pink-400/40 bg-slate-950 shrink-0">' +
+                        '<input type="text" oninput="this.previousElementSibling.src = this.value || \'https://placehold.co\'; actualizarSubBanner(this)" class="bn-fondo manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-white" placeholder="Ej: bin/bannernaruto.webp" value="' + escapeHtmlPanel(b.fondo || '') + '">' +
+                    '</div>' +
                 '</div>' +
-            '</div>' +
 
-            '<div class="space-y-1.5">' +
-                '<label class="text-[11px] font-bold text-slate-300 block">Logo Flotante (opcional)</label>' +
-                '<div class="flex items-center gap-2.5">' +
-                    '<img src="' + escapeHtmlPanel(logoPrev) + '" onerror="this.src=\'https://placehold.co\'" class="bn-logo-prev w-10 h-10 rounded-lg object-contain border border-cyan-400/40 bg-slate-950 p-1 shrink-0">' +
-                    '<input type="text" oninput="this.previousElementSibling.src = this.value || \'https://placehold.co\'" class="bn-logo manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-white" placeholder="Ej: bin/freefirelogo.png" value="' + escapeHtmlPanel(b.logo || '') + '">' +
+                '<div class="space-y-1.5">' +
+                    '<label class="bn-field-label">Logo Flotante (opcional)</label>' +
+                    '<div class="flex items-center gap-2.5">' +
+                        '<img src="' + escapeHtmlPanel(logoPrev) + '" onerror="this.src=\'https://placehold.co\'" class="bn-logo-prev w-10 h-10 rounded-lg object-contain border border-cyan-400/40 bg-slate-950 p-1 shrink-0">' +
+                        '<input type="text" oninput="this.previousElementSibling.src = this.value || \'https://placehold.co\'" class="bn-logo manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-white" placeholder="Ej: bin/freefirelogo.png" value="' + escapeHtmlPanel(b.logo || '') + '">' +
+                    '</div>' +
                 '</div>' +
-            '</div>' +
 
-            '<div class="space-y-1.5">' +
-                '<label class="text-[11px] font-bold text-slate-300 block">Texto / Etiqueta Verde</label>' +
-                '<input type="text" class="bn-etiqueta manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-emerald-300" placeholder="Ej: 🔥 REGRESA NARUTO" value="' + escapeHtmlPanel(b.etiqueta || '') + '">' +
-            '</div>' +
+                '<div class="space-y-1.5">' +
+                    '<label class="bn-field-label">Texto / Etiqueta Verde</label>' +
+                    '<input type="text" oninput="actualizarEtiquetaBanner(this)" class="bn-etiqueta manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-emerald-300" placeholder="Ej: 🔥 REGRESA NARUTO" value="' + escapeHtmlPanel(b.etiqueta || '') + '">' +
+                '</div>' +
 
-            '<div class="space-y-1.5">' +
-                '<label class="text-[11px] font-bold text-slate-300 block">Enlace al hacer clic (opcional)</label>' +
-                '<input type="text" class="bn-enlace manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-cyan-300" placeholder="Ej: buy.html?juego=freefire" value="' + escapeHtmlPanel(b.enlace || '') + '">' +
+                '<div class="space-y-1.5">' +
+                    '<label class="bn-field-label">Enlace al hacer clic (opcional)</label>' +
+                    '<input type="text" class="bn-enlace manual-neon-input w-full rounded-xl px-3 py-2 text-xs font-bold text-cyan-300" placeholder="Ej: buy.html?juego=freefire" value="' + escapeHtmlPanel(b.enlace || '') + '">' +
+                '</div>' +
             '</div>' +
         '</div>';
 
     list.appendChild(row);
 }
-
-
 
 async function saveStoreAppearance() {
     const fondo_tipo =
