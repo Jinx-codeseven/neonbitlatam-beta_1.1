@@ -3355,6 +3355,33 @@ app.post('/api/recargas/:id/aprobar', authenticateToken, requirePerm('manage_rec
   }
 });
 
+var rechazarOrdenHandler = async function(req, res) {
+  try {
+    const orden = await dbGet("SELECT * FROM store_orders WHERE id = ?", [req.params.id]);
+    if (!orden) return res.status(404).json({ ok: false, error: 'Orden no encontrada' });
+    if (orden.estado === 'completada') {
+      return res.status(400).json({ ok: false, error: 'La orden #' + orden.id + ' ya está completada y no se puede rechazar.' });
+    }
+    const motivo = String((req.body && (req.body.motivo || req.body.reason)) || '').trim() || 'Rechazada desde el panel';
+    const actor = req.user.name + ' (' + req.user.role + ')';
+    await dbRun(
+      "UPDATE store_orders SET estado = 'rechazada', motivo_rechazo = ?, aprobado_por = ?, updated_at = ? WHERE id = ?",
+      [motivo, actor, new Date().toISOString(), orden.id]
+    );
+    await logAudit(req, 'Rechazó recarga #' + orden.id, 'Recargas Web', motivo);
+    io.emit('nueva_recarga_web', { id: orden.id, estado: 'rechazada' });
+    return res.json({ ok: true, mensaje: '❌ Orden #' + orden.id + ' rechazada.', orden: { id: orden.id, estado: 'rechazada', motivo_rechazo: motivo } });
+  } catch (e) {
+    return res.status(400).json({ ok: false, error: 'Error rechazando orden: ' + e.message });
+  }
+};
+app.post('/api/recargas/:id/rechazar', authenticateToken, requirePerm('manage_recargas'), rechazarOrdenHandler);
+app.post('/api/ordenes/:id/rechazar', authenticateToken, requirePerm('manage_recargas'), rechazarOrdenHandler);
+app.put('/api/recargas/:id/rechazar', authenticateToken, requirePerm('manage_recargas'), rechazarOrdenHandler);
+app.put('/api/ordenes/:id/rechazar', authenticateToken, requirePerm('manage_recargas'), rechazarOrdenHandler);
+app.delete('/api/recargas/:id/rechazar', authenticateToken, requirePerm('manage_recargas'), rechazarOrdenHandler);
+app.delete('/api/ordenes/:id/rechazar', authenticateToken, requirePerm('manage_recargas'), rechazarOrdenHandler);
+
 // ==========================================
 // 12.7 CATÁLOGO DINÁMICO DE JUEGOS Y PAQUETES
 // ==========================================
