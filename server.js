@@ -3513,7 +3513,11 @@ app.get('/api/tienda/apariencia', async function(req, res) {
   try {
     const row = await dbGet("SELECT value FROM app_settings WHERE key = 'tienda_apariencia'");
     let data = {
+      fondo_tipo: 'imagen',
       fondo_url: 'bin/fondo3.png',
+      fondo_color: '#070b14',
+      gradiente_inicio: '#070b14',
+      gradiente_fin: '#131b36',
       banner_tiempo: 5,
       banner_efecto: 'fade',
       banners: [{
@@ -3538,12 +3542,20 @@ app.get('/api/tienda/apariencia', async function(req, res) {
 
 app.post('/api/admin/tienda/apariencia', authenticateToken, requirePerm('manage_recargas'), async function(req, res) {
   try {
+    const fondo_tipo = String(req.body.fondo_tipo || 'imagen').trim();
     const fondo_url = String(req.body.fondo_url || 'bin/fondo3.png').trim();
+    const fondo_color = String(req.body.fondo_color || '#070b14').trim();
+    const gradiente_inicio = String(req.body.gradiente_inicio || '#070b14').trim();
+    const gradiente_fin = String(req.body.gradiente_fin || '#131b36').trim();
     const banner_tiempo = Math.max(1, Math.min(60, Number(req.body.banner_tiempo) || 5));
     const banner_efecto = String(req.body.banner_efecto || 'fade').trim();
     const banners = Array.isArray(req.body.banners) ? req.body.banners : [];
     const payload = {
+      fondo_tipo,
       fondo_url,
+      fondo_color,
+      gradiente_inicio,
+      gradiente_fin,
       banner_tiempo,
       banner_efecto,
       banners
