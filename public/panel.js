@@ -1,6 +1,19 @@
 let token = localStorage.getItem('neonbit_token') || '';
 let authMode = 'login';
 let selectedPhotoId = 1;
+
+// Auto-limpieza: si el HTML tiene secciones duplicadas (mismo id), conserva solo la primera
+(function limpiarSeccionesDuplicadas() {
+    const vistas = document.querySelectorAll('main > section[id]');
+    const contadas = new Set();
+    vistas.forEach(function(sec) {
+        if (contadas.has(sec.id)) { sec.remove(); return; }
+        contadas.add(sec.id);
+        if (!sec.classList.contains('hidden') && sec.id !== 'view-dashboard') {
+            sec.classList.add('hidden');
+        }
+    });
+})();
 let currentUser = null;
 let currentPerms = {};
 let allProducts = [];
@@ -1831,6 +1844,8 @@ function switchAdminHubTab(modo) {
         }
         if (sec) sec.classList.toggle('hidden', t !== modo);
     });
+    const sup = document.getElementById('view-superadmin');
+    if (sup && modo !== 'superadmin') sup.classList.add('hidden');
     if (modo === 'team') loadTeam();
 if (modo === 'settings') loadBotConfig();
     if (modo === 'whatsapp') loadWhatsAppAccounts();
