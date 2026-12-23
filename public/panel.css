@@ -3359,3 +3359,40 @@ button[onclick*="addStoreBannerRow"]:hover {
 #juegos-catalogo-grid .manual-field-card button:active {
     transform: scale(0.97);
 }
+
+/* ==========================================
+   CUADROS COMPACTOS + BOTÓN ELIMINAR GRANDE
+   ========================================== */
+#juego-paquetes-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 185px)) !important;
+    justify-content: start;
+}
+
+#juego-paquetes-list .pkg-row.pkg-card-v2:not(.open),
+.pkg-row.pkg-card-v2:not(.open) {
+    max-width: 185px;
+}
+
+.pkg-card-mini {
+    padding: 0.8rem 0.6rem 0.7rem;
+}
+
+.pkg-card-mini .pkg-mini-logo {
+    width: 3rem;
+    height: 3rem;
+}
+
+/* Botón eliminar más grande y visible */
+.pkg-card-mini .pkg-mini-delete {
+    padding: 0.4rem 0.7rem !important;
+    font-size: 15px !important;
+    line-height: 1;
+    border-width: 1.5px;
+    border-radius: 0.65rem;
+}
+
+#juego-paquetes-list .pkg-row.pkg-card-v2.open .pkg-mini-delete,
+.pkg-row.pkg-card-v2.open .pkg-mini-delete {
+    padding: 0.5rem 0.85rem !important;
+    font-size: 15px !important;
+}
