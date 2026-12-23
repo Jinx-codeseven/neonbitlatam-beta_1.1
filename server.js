@@ -2178,13 +2178,33 @@ async function consultarPasesDisponiblesPagostore(uid) {
     await page.setExtraHTTPHeaders({ 'Accept-Language': 'es-CL,es;q=0.9' });
 
     await page.setRequestInterception(true);
+    const dominiosEsenciales = [
+      'pagostore.garena.com',
+      'garena.com',
+      'pagostore.com',
+      'captcha-delivery.com'
+    ];
     page.on('request', function(req) {
       const tipo = req.resourceType();
-      if (tipo === 'image' || tipo === 'stylesheet' || tipo === 'font' || tipo === 'media') {
+      if (tipo === 'image' || tipo === 'stylesheet' || tipo === 'font' || tipo === 'media' || tipo === 'prefetch' || tipo === 'ping') {
         req.abort().catch(function() {});
-      } else {
-        req.continue().catch(function() {});
+        return;
       }
+      let dominio = '';
+      try {
+        dominio = new URL(req.url()).hostname;
+      } catch (e) {
+        req.abort().catch(function() {});
+        return;
+      }
+      const esEsencial = dominiosEsenciales.some(function(d) {
+        return dominio === d || dominio.endsWith('.' + d);
+      });
+      if (!esEsencial) {
+        req.abort().catch(function() {});
+        return;
+      }
+      req.continue().catch(function() {});
     });
 
     let captchaUrlDetectada = null;
