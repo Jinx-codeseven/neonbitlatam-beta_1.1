@@ -40,6 +40,15 @@
             .nb-footer-copy { max-width: 1200px; margin: 0 auto; padding: 16px 24px 22px; text-align: center; font-size: .72rem; color: #64748b; }
             @media (max-width: 860px) { .nb-footer-inner { grid-template-columns: 1fr 1fr; } .nb-footer-bar { flex-direction: column; } }
             @media (max-width: 520px) { .nb-footer-inner { grid-template-columns: 1fr; } }
+
+            .nb-nav-links { display: none; gap: 28px; align-items: center; }
+            .nb-nav-links a { font-size: .88rem; font-weight: 700; color: #cbd5e1; text-decoration: none; transition: color .2s; letter-spacing: .02em; }
+            .nb-nav-links a:hover { color: #00b4ff; }
+            .nb-nav-links a.active { color: #00b4ff; text-shadow: 0 0 12px rgba(0,180,255,.5); }
+            @media (min-width: 861px) {
+                .nb-nav-links { display: flex; }
+                .barraContenido { display: none !important; }
+            }
         </style>
         <title>NeonBit</title>
     </head>
@@ -257,6 +266,15 @@ window.addEventListener('resize', () => {
                 <h2 class="nametext">NEON<span class="nametext2">BIT</span></h2>
             </a>
         </div>
+
+        <div class="nb-nav-links" id="nb-nav-links">
+            <a href="#juegos" data-cat="juegos" class="active" onclick="filtrarCategoria('juegos', this, event)">Juegos</a>
+            <a href="#giftcard" data-cat="giftcard" onclick="filtrarCategoria('giftcard', this, event)">Giftcard</a>
+            <a href="#apps" data-cat="apps" onclick="filtrarCategoria('apps', this, event)">Apps</a>
+            <a href="#suscripciones" data-cat="suscripciones" onclick="filtrarCategoria('suscripciones', this, event)">Gitcards</a>
+            <a href="#programas" data-cat="programas" onclick="filtrarCategoria('programas', this, event)">Programas</a>
+        </div>
+
         <div class="nav-status-badge">
             <span class="nav-status-dot"></span> Recargas 24/7
         </div>
@@ -455,6 +473,9 @@ window.addEventListener('resize', () => {
             categoriaActualHome = cat;
             document.querySelectorAll('.barraContenido-items-a').forEach(btn => btn.classList.remove('active'));
             if (el) el.classList.add('active');
+            document.querySelectorAll('.nb-nav-links a').forEach(a => {
+                a.classList.toggle('active', a.getAttribute('data-cat') === cat);
+            });
             document.getElementById('input-buscador-home').value = '';
 
             const titulos = {
