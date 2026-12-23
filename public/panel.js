@@ -720,6 +720,23 @@ function updatePackageBonusBadge(inputEl) {
     }
 }
 
+function togglePkgColors(btn) {
+    const wrap = btn.closest('.pkg-row')?.querySelector('.pkg-colors-wrap');
+    if (!wrap) return;
+    const abierto = wrap.classList.toggle('open');
+    const chev = btn.querySelector('.pkg-chev');
+    if (chev) chev.style.transform = abierto ? 'rotate(180deg)' : 'rotate(0deg)';
+    btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+}
+
+function actualizarTituloPkg(input) {
+    const row = input.closest('.pkg-row');
+    if (!row) return;
+    const info = parseCantidadYBonus(input.value);
+    const t = row.querySelector('.pkg-titulo');
+    if (t) t.textContent = info.baseTexto || 'Nuevo paquete';
+}
+
 function addGamePackageRow(pkg = { cantidad: '', precio: '', central_id: '', logo: '', color: '#22d3ee', bonus_color: '', quantity_color: '#ffffff', price_bar_color: '', price_color: '#34d399' }) {
     const list = document.getElementById('juego-paquetes-list');
     if (!list) return;
@@ -763,82 +780,64 @@ function addGamePackageRow(pkg = { cantidad: '', precio: '', central_id: '', log
         'style="background:' + c.hex + '; color:' + c.hex + ';" title="Color Precio ' + c.name + '"></button>'
     ).join('');
 
-    const row = document.createElement('div');
-    row.className = 'pkg-row pkg-neon-card p-3.5 rounded-2xl space-y-3';
-    row.innerHTML =
-        '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">' +
-            '<div class="sm:col-span-4">' +
-                '<input type="text" oninput="updatePackageBonusBadge(this)" class="pkg-cantidad manual-neon-input w-full rounded-xl px-3.5 py-3 text-white font-bold text-xs text-left leading-normal" placeholder="Cantidad" value="' + escapeHtmlPanel(pkg.cantidad || '') + '" required>' +
-            '</div>' +
-            '<div class="sm:col-span-3">' +
-                '<input type="number" step="0.01" min="0" class="pkg-precio manual-neon-input w-full rounded-xl px-3.5 py-3 text-emerald-300 font-bold text-xs text-left leading-normal" placeholder="Precio" value="' + escapeHtmlPanel(pkg.precio ?? '') + '" required>' +
-            '</div>' +
-            '<div class="sm:col-span-4">' +
-                '<input type="text" class="pkg-central-id manual-neon-input w-full rounded-xl px-3.5 py-3 text-purple-300 font-bold text-xs text-left leading-normal" placeholder="ID de Central (UUID paquete)" value="' + escapeHtmlPanel(pkg.central_id || pkg.productId || '') + '">' +
-            '</div>' +
-            '<div class="sm:col-span-1 flex justify-end">' +
-                '<button type="button" onclick="this.closest(\'.pkg-row\').remove()" class="w-full sm:w-auto px-2.5 py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 font-bold text-xs leading-normal" title="Eliminar paquete">🗑️</button>' +
-            '</div>' +
-        '</div>' +
-
-        '<div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start pt-1">' +
-            '<div class="sm:col-span-7 flex items-center gap-2.5">' +
-                '<img src="' + escapeHtmlPanel(logoInicial) + '" onerror="this.src=\'https://placehold.co/64x64/0f172a/22d3ee?text=PKG\'" class="pkg-logo-preview w-9 h-9 rounded-xl object-cover border border-white/20 bg-slate-950 shrink-0">' +
-                '<input type="text" oninput="updatePackageLogoPreview(this)" class="pkg-logo manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-slate-200 font-bold text-xs leading-normal" placeholder="URL Logo del paquete (opcional, usa el del juego si está vacío)" value="' + escapeHtmlPanel(pkg.logo || '') + '">' +
-            '</div>' +
-            '<div class="sm:col-span-5 flex flex-col items-end gap-2.5">' +
-                '<div class="flex items-center justify-end gap-2.5 w-full">' +
-                    '<span class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Color paquete</span>' +
-                    '<div class="flex items-center gap-2">' +
-                        dotsHtml +
-                        '<input type="color" value="' + colorInicial + '" oninput="setPackageCardColor(this.closest(\'.pkg-row\'), this.value)" class="pkg-color-picker-native" title="Color personalizado">' +
-                        '<input type="hidden" class="pkg-color" value="' + colorInicial + '">' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="flex items-center justify-end gap-2.5 w-full">' +
-                    '<span class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Color Bonus</span>' +
-                    '<div class="flex items-center gap-2">' +
-                        bonusDotsHtml +
-                        '<input type="color" value="' + bonusColorInicial + '" oninput="setPackageBonusColor(this.closest(\'.pkg-row\'), this.value)" class="pkg-color-picker-native pkg-bonus-color-picker-native" title="Color personalizado del bonus">' +
-                        '<input type="hidden" class="pkg-bonus-color" value="' + bonusColorInicial + '">' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="flex items-center justify-end gap-2.5 w-full">' +
-                    '<span class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Color Cantidad</span>' +
-                    '<div class="flex items-center gap-2">' +
-                        quantityDotsHtml +
-                        '<input type="color" value="' + quantityColorInicial + '" oninput="setPackageQuantityColor(this.closest(\'.pkg-row\'), this.value)" class="pkg-color-picker-native pkg-quantity-color-picker-native" title="Color personalizado de cantidad">' +
-                        '<input type="hidden" class="pkg-quantity-color" value="' + quantityColorInicial + '">' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="flex items-center justify-end gap-2.5 w-full">' +
-                    '<span class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Barra Precio</span>' +
-                    '<div class="flex items-center gap-2">' +
-                        priceBarDotsHtml +
-                        '<input type="color" value="' + priceBarColorInicial + '" oninput="setPackagePriceBarColor(this.closest(\'.pkg-row\'), this.value)" class="pkg-color-picker-native pkg-price-bar-color-picker-native" title="Color personalizado de barra de precio">' +
-                        '<input type="hidden" class="pkg-price-bar-color" value="' + priceBarColorInicial + '">' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="flex items-center justify-end gap-2.5 w-full">' +
-                    '<span class="text-xs font-extrabold uppercase tracking-wider text-slate-200">Color Precio</span>' +
-                    '<div class="flex items-center gap-2">' +
-                        priceDotsHtml +
-                        '<input type="color" value="' + priceColorInicial + '" oninput="setPackagePriceColor(this.closest(\'.pkg-row\'), this.value)" class="pkg-color-picker-native pkg-price-color-picker-native" title="Color personalizado del precio">' +
-                        '<input type="hidden" class="pkg-price-color" value="' + priceColorInicial + '">' +
-                    '</div>' +
-                '</div>' +
-            '</div>' +
-        '</div>' +
-
-        '<div class="pt-1">' +
-            '<div class="pkg-bonus-badge ' + (infoInicial.tieneBonus ? '' : 'hidden') + ' text-xs font-extrabold rounded-xl px-3 py-1.5 inline-block">' +
-                (infoInicial.tieneBonus ? ('🎁 Bonus: ' + escapeHtmlPanel(infoInicial.bonusTexto) + ' (' + escapeHtmlPanel(infoInicial.totalNombre) + ')') : '') +
+    const bloqueColor = (titulo, dots, clsPicker, clsHidden, inicial, fnNombre) =>
+        '<div class="pkg-color-block">' +
+            '<p class="pkg-color-label">' + titulo + '</p>' +
+            '<div class="flex items-center gap-1.5 flex-wrap">' +
+                dots +
+                '<input type="color" value="' + inicial + '" oninput="' + fnNombre + '(this.closest(\'.pkg-row\'), this.value)" class="' + clsPicker + ' w-6 h-6 rounded-md border border-slate-600 bg-slate-950 cursor-pointer shrink-0" title="Color personalizado">' +
+                '<input type="hidden" class="' + clsHidden + '" value="' + inicial + '">' +
             '</div>' +
         '</div>';
+
+    const row = document.createElement('div');
+    row.className = 'pkg-row pkg-card-v2';
+    row.innerHTML =
+        '<div class="pkg-card-header flex items-center gap-2 pb-2.5">' +
+            '<div class="flex items-center gap-3 min-w-0">' +
+                '<img src="' + escapeHtmlPanel(logoInicial) + '" onerror="this.src=\'https://placehold.co/64x64/0f172a/22d3ee?text=PKG\'" class="pkg-logo-preview w-11 h-11 rounded-xl object-cover border border-cyan-400/40 bg-slate-950 shrink-0">' +
+                '<div class="min-w-0">' +
+                    '<p class="pkg-titulo text-xs font-black text-white truncate">' + escapeHtmlPanel(infoInicial.baseTexto || 'Nuevo paquete') + '</p>' +
+                    '<p class="text-[10px] text-slate-400">La tienda detecta este paquete automáticamente</p>' +
+                '</div>' +
+            '</div>' +
+            '<button type="button" onclick="this.closest(\'.pkg-row\').remove()" class="ml-auto px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 font-bold text-xs shrink-0 transition" title="Eliminar paquete">🗑</button>' +
+        '</div>' +
+
+        '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">' +
+            '<div class="sm:col-span-4">' +
+                '<label class="pkg-field-label">Cantidad (ej. 100+10)</label>' +
+                '<input type="text" oninput="updatePackageBonusBadge(this); actualizarTituloPkg(this)" class="pkg-cantidad manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-bold text-xs" placeholder="Ej: 100+10" value="' + escapeHtmlPanel(pkg.cantidad || '') + '" required>' +
+            '</div>' +
+            '<div class="sm:col-span-3">' +
+                '<label class="pkg-field-label">Precio (Bs.)</label>' +
+                '<input type="number" step="0.01" min="0" class="pkg-precio manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-emerald-300 font-bold text-xs" placeholder="750" value="' + escapeHtmlPanel(pkg.precio ?? '') + '" required>' +
+            '</div>' +
+            '<div class="sm:col-span-5">' +
+                '<label class="pkg-field-label">ID de Central (UUID del paquete)</label>' +
+                '<input type="text" class="pkg-central-id manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-purple-300 font-bold text-xs" placeholder="Vacío = entrega manual" value="' + escapeHtmlPanel(pkg.central_id || pkg.productId || '') + '">' +
+            '</div>' +
+        '</div>' +
+
+        '<div>' +
+            '<label class="pkg-field-label">Logo del paquete (opcional)</label>' +
+            '<input type="text" oninput="updatePackageLogoPreview(this)" class="pkg-logo manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-slate-200 font-bold text-xs" placeholder="https://... o bin/paquete.webp" value="' + escapeHtmlPanel(pkg.logo || '') + '">' +
+        '</div>' +
+
+        '<button type="button" onclick="togglePkgColors(this)" class="pkg-colors-toggle" aria-expanded="false">' +
+            '<span>🎨 Colores y diseño del paquete</span>' +
+            '<span class="pkg-chev">▾</span>' +
+        '</button>' +
+
+        '<div class="pkg-colors-wrap">' +
+            bloqueColor('COLOR PAQUETE', dotsHtml, 'pkg-color-picker-native', 'pkg-color', colorInicial, 'setPackageCardColor') +
+            bloqueColor('COLOR BONUS', bonusDotsHtml, 'pkg-color-picker-native pkg-bonus-color-picker-native', 'pkg-bonus-color', bonusColorInicial, 'setPackageBonusColor') +
+            bloqueColor('COLOR CANTIDAD', quantityDotsHtml, 'pkg-color-picker-native pkg-quantity-color-picker-native', 'pkg-quantity-color', quantityColorInicial, 'setPackageQuantityColor') +
+            bloqueColor('BARRA PRECIO', priceBarDotsHtml, 'pkg-color-picker-native pkg-price-bar-color-picker-native', 'pkg-price-bar-color', priceBarColorInicial, 'setPackagePriceBarColor') +
+            bloqueColor('COLOR PRECIO', priceDotsHtml, 'pkg-color-picker-native pkg-price-color-picker-native', 'pkg-price-color', priceColorInicial, 'setPackagePriceColor') +
+        '</div>' +
+
+        '<div><div class="pkg-bonus-badge ' + (infoInicial.tieneBonus ? '' : 'hidden') + ' text-xs font-extrabold rounded-xl px-3 py-1.5 inline-block"></div></div>';
 
     list.appendChild(row);
     setPackageCardColor(row, colorInicial);
@@ -846,6 +845,7 @@ function addGamePackageRow(pkg = { cantidad: '', precio: '', central_id: '', log
     setPackageQuantityColor(row, quantityColorInicial);
     setPackagePriceBarColor(row, priceBarColorInicial);
     setPackagePriceColor(row, priceColorInicial);
+    if (infoInicial.tieneBonus) updatePackageBonusBadge(row.querySelector('.pkg-cantidad'));
 }
 
 function collectGamePackageRows() {
