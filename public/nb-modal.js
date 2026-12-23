@@ -22,6 +22,7 @@
         }
 
         .nb-store-modal-box {
+            position: relative;
             background: #101526;
             border: 1.5px solid #ff0095;
             border-radius: 20px;
@@ -36,6 +37,24 @@
         .nb-store-modal-box.info {
             border-color: #00e5ff;
             box-shadow: 0 0 30px rgba(0, 229, 255, 0.3), 0 15px 35px rgba(0, 0, 0, 0.85);
+        }
+
+        .nb-store-modal-x {
+            position: absolute;
+            top: 10px;
+            right: 14px;
+            background: transparent;
+            border: none;
+            color: #8c96b8;
+            font-size: 20px;
+            font-weight: 800;
+            line-height: 1;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+
+        .nb-store-modal-x:hover {
+            color: #ffffff;
         }
 
         .nb-store-modal-title {
@@ -93,6 +112,7 @@
             const tipo = opciones.tipo === 'info' ? ' info' : '';
             overlay.innerHTML =
                 '<div class="nb-store-modal-box' + tipo + '">' +
+                    '<button type="button" class="nb-store-modal-x" aria-label="Cerrar">&times;</button>' +
                     '<h3 class="nb-store-modal-title"></h3>' +
                     '<p class="nb-store-modal-msg"></p>' +
                     '<button type="button" class="nb-store-modal-btn"></button>' +
@@ -112,6 +132,7 @@
             };
 
             btn.addEventListener('click', cerrar);
+            overlay.querySelector('.nb-store-modal-x').addEventListener('click', cerrar);
             overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(); });
             document.addEventListener('keydown', onKey);
             document.body.appendChild(overlay);
