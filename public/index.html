@@ -70,6 +70,13 @@
             .nb-header-actions { display: flex; align-items: center; gap: 10px; }
             .nb-lupa-btn { width: 34px; height: 34px; border-radius: 10px; background: rgba(15,20,34,.9); border: 1px solid rgba(0,180,255,.3); color: #cbd5e1; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s; flex-shrink: 0; }
             .nb-lupa-btn:hover, .nb-lupa-btn.active { color: #00b4ff; border-color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
+            .nb-lupa-btn:hover, .nb-ver-mas:hover { transform: translateY(-2px); }
+            .nb-lupa-btn:active, .nb-ver-mas:active { transform: scale(.94); }
+            .nb-lupa-btn.active { animation: nbLupaPulse 2s ease-in-out infinite; }
+            @keyframes nbLupaPulse {
+                0%, 100% { box-shadow: 0 0 8px rgba(0,180,255,.3); }
+                50% { box-shadow: 0 0 18px rgba(0,180,255,.6); }
+            }
             .nb-ver-mas { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; background: rgba(15,20,34,.9); border: 1px solid rgba(0,180,255,.3); border-radius: 10px; color: #38bdf8; font-size: .8rem; font-weight: 800; cursor: pointer; letter-spacing: .03em; white-space: nowrap; transition: all .2s; flex-shrink: 0; }
             .nb-ver-mas:hover { color: #00b4ff; border-color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
             .nb-buscador-oculto { display: none; }
@@ -79,6 +86,8 @@
                 .nb-menu-btn { display: flex; }
                 .bar-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
                 .barraContenido { display: none !important; }
+                .seccion-header-juegos { flex-direction: row !important; align-items: center !important; justify-content: space-between !important; }
+                .nb-header-actions { flex-shrink: 0; }
             }
         </style>
         <title>NeonBit</title>
