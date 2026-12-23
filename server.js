@@ -2201,7 +2201,7 @@ async function consultarPasesDisponiblesPagostore(uid) {
         }
         if (res.status() === 200 && urlRes.includes('/api/shop/') && urlRes.includes('items')) {
           const txtItems = await res.text().catch(function() { return ''; });
-          if (txtItems.includes('Nivel')) itemsJsonDetectado = txtItems;
+          if (txtItems && /nivel|level|lv\.|pase/i.test(txtItems)) itemsJsonDetectado = txtItems;
         }
       } catch (_) {}
     });
@@ -2281,6 +2281,24 @@ async function consultarPasesDisponiblesPagostore(uid) {
     if (loginOk) {
       await page.reload({ waitUntil: 'networkidle2', timeout: 30000 }).catch(function() {});
       await new Promise(function(r) { setTimeout(r, 1500); });
+
+      for (let ronda = 0; ronda < 3; ronda++) {
+        const clics = await page.evaluate(function() {
+          let n = 0;
+          const candidatos = Array.from(document.querySelectorAll('button, a, div, span'));
+          for (const el of candidatos) {
+            const txt = ((el.innerText || el.textContent || '') + '').trim().toLowerCase();
+            if (txt.length > 0 && txt.length < 30 && /ver\s*m[aá]s|mostrar\s*m[aá]s|ver\s*todo|cargar\s*m[aá]s|see\s*more|show\s*more|view\s*more/.test(txt)) {
+              try { el.click(); n++; } catch (_) {}
+            }
+          }
+          return n;
+        }).catch(function() { return 0; });
+        await page.evaluate(function() { window.scrollTo(0, document.body.scrollHeight); }).catch(function() {});
+        await new Promise(function(r) { setTimeout(r, 800); });
+        if (!clics) break;
+      }
+
       textoFuente = itemsJsonDetectado || await page.evaluate(function() {
         return document.body.innerText || '';
       });
@@ -2292,8 +2310,11 @@ async function consultarPasesDisponiblesPagostore(uid) {
 
     const nivelesLibres = [];
     [6, 10, 15, 20, 25, 30].forEach(function(nv) {
-      const regex = new RegExp('(?:Aumento|Mejora|Level\\s*Up)[^\\n"\\}]{0,80}Nivel\\s*' + nv + '\\b', 'i');
-      if (regex.test(textoFuente)) nivelesLibres.push(nv);
+      const regexUI = new RegExp('(?:Aumento|Mejora|Level\\s*Up|Pase)[^\\n"\\}]{0,120}?(?:Nivel|Level|Lv\\.?)\\s*' + nv + '\\b', 'i');
+      const regexJson = new RegExp('(?:Nivel|Level|Lv\\.?)\\s*' + nv + '\\b|"level"\\s*:\\s*' + nv + '\\b', 'i');
+      const enJson = Boolean(itemsJsonDetectado) && regexJson.test(itemsJsonDetectado);
+      const enUi = regexUI.test(textoFuente);
+      if (enJson || enUi) nivelesLibres.push(nv);
     });
 
     if (nivelesLibres.length > 0) {
