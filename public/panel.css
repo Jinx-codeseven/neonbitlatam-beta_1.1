@@ -3722,3 +3722,16 @@ button[onclick*="addStoreBannerRow"]:hover {
     position: static;
     margin-right: 0.4rem;
 }
+
+/* ==========================================
+   TÍTULOS DE DISEÑO con formato de títulos de Inventario
+   ========================================== */
+#view-diseno h3.text-cyan-300,
+#view-diseno h3.text-pink-300,
+#view-diseno h2.text-pink-300,
+#view-diseno h2.text-cyan-300 {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    padding-bottom: 2px;
+}
