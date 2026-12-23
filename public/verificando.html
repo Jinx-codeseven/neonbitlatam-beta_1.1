@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeonBit — Verificando Pago</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="verificando.css?v=2">
+</head>
+<body>
+    <div id="status-card" class="status-card">
+        <!-- Radar / Spinner Animado -->
+        <div class="loader-wrapper">
+            <div class="ring-outer"></div>
+            <div class="ring-inner"></div>
+            <div class="loader-icon">⚡</div>
+        </div>
+
+        <h1 id="titulo-estado">VERIFICANDO TU PAGO</h1>
+        <p id="subtitulo-estado" class="subtitulo">
+            Estamos validando tu pago. Al confirmarse, tus diamantes se acreditarán automáticamente.
+        </p>
+
+        <div id="tiempo-badge" class="tiempo-badge">⏱ Tiempo estimado: 2 a 5 minutos</div>
+
+        <!-- Pasos del Proceso -->
+        <div class="pasos-box">
+            <div id="paso-1" class="paso completado">
+                <div class="punto"></div>
+                <span>✅ Reporte de pago recibido</span>
+            </div>
+            <div id="paso-2" class="paso activo">
+                <div class="punto"></div>
+                <span>🔄 Verificando pago en el banco...</span>
+            </div>
+            <div id="paso-3" class="paso">
+                <div class="punto"></div>
+                <span>💎 Acreditando recarga a tu cuenta</span>
+            </div>
+        </div>
+
+        <!-- Cajas Internas con Borde Neón de Colores -->
+        <div class="detalle-orden">
+            <div class="slot-neon slot-amber">
+                <span class="slot-label">🧾 Referencia</span>
+                <span id="esp-ref" class="slot-val val-amber">—</span>
+            </div>
+
+            <div class="slot-neon slot-sky">
+                <span class="slot-label">🎮 Juego</span>
+                <span id="esp-juego" class="slot-val">—</span>
+            </div>
+
+            <div class="slot-neon slot-emerald">
+                <span class="slot-label">👤 Jugador</span>
+                <span id="esp-jugador" class="slot-val val-emerald">—</span>
+            </div>
+
+            <div class="slot-neon slot-cyan">
+                <span class="slot-label">💎 Paquete</span>
+                <span id="esp-paquete" class="slot-val">—</span>
+            </div>
+
+            <div class="slot-neon slot-purple">
+                <span class="slot-label">💰 Monto reportado</span>
+                <span id="esp-total" class="slot-val val-purple">—</span>
+            </div>
+            <div id="slot-fecha" class="slot-neon slot-fecha" style="display: none;">
+                <span class="slot-label">📅 Fecha</span>
+                <span id="esp-fecha" class="slot-val val-fecha">—</span>
+            </div>
+        </div>
+
+        <!-- Botones -->
+        <button type="button" class="btn-whatsapp" onclick="abrirWhatsAppSoporte()">
+            📲 Enviar comprobante por WhatsApp
+        </button>
+
+        <a href="index.html" class="btn-inicio">← 🗿 Volver a la tienda</a>
+    </div>
+
+    <script src="nb-modal.js"></script>
+    <script src="verificando.js"></script>
+</body>
+</html>
