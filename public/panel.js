@@ -1044,6 +1044,15 @@ function renderGamesCatalogGrid() {
     }).join('');
 }
 
+function abrirNuevoJuego() {
+    resetGameForm();
+    const shell = document.getElementById('juego-form-shell');
+    const bar = document.getElementById('juego-form-closed-bar');
+    if (shell) shell.classList.remove('hidden');
+    if (bar) bar.classList.add('hidden');
+    if (shell) shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function editGameCatalogItem(id) {
     const g = gamesCatalogCache.find(x => String(x.id) === String(id));
     if (!g) return;
@@ -1068,6 +1077,12 @@ function editGameCatalogItem(id) {
     document.getElementById('juego-form-title').innerHTML = '<span>✏️</span> <span>Editando: ' + escapeHtmlPanel(g.nombre) + '</span>';
     document.getElementById('juego-submit-label').textContent = 'Actualizar Juego';
     document.getElementById('btn-cancelar-juego').classList.remove('hidden');
+
+    const shell = document.getElementById('juego-form-shell');
+    const bar = document.getElementById('juego-form-closed-bar');
+    if (shell) shell.classList.remove('hidden');
+    if (bar) bar.classList.add('hidden');
+    if (shell) shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function resetGameForm() {
@@ -1082,6 +1097,11 @@ function resetGameForm() {
     document.getElementById('juego-form-title').innerHTML = '<span>➕</span> <span>Registrar / Editar Juego</span>';
     document.getElementById('juego-submit-label').textContent = 'Guardar Juego y Paquetes';
     document.getElementById('btn-cancelar-juego').classList.add('hidden');
+
+    const shell = document.getElementById('juego-form-shell');
+    const bar = document.getElementById('juego-form-closed-bar');
+    if (shell) shell.classList.add('hidden');
+    if (bar) bar.classList.remove('hidden');
 }
 
 async function saveGameCatalogItem(e) {

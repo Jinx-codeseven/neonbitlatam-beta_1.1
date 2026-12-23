@@ -795,8 +795,15 @@
                     </div>
                 </div>
 
-                <!-- Formulario Completo del Juego -->
-                <div class="manual-neon-shell p-6 rounded-3xl space-y-5">
+                <!-- Boton para abrir el formulario en modo creacion -->
+                <div id="juego-form-closed-bar" class="flex justify-end">
+                    <button type="button" onclick="abrirNuevoJuego()" class="px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs shadow-lg shadow-cyan-500/10 transition">
+                        ➕ Nuevo Producto
+                    </button>
+                </div>
+
+                <!-- Formulario Completo del Juego (oculto hasta crear o editar) -->
+                <div id="juego-form-shell" class="manual-neon-shell p-6 rounded-3xl space-y-5 hidden">
                     <div class="flex items-center justify-between">
                         <h2 id="juego-form-title" class="text-sm font-extrabold text-cyan-300 flex items-center gap-2">
                             <span>➕</span> <span>Registrar / Editar Juego</span>
