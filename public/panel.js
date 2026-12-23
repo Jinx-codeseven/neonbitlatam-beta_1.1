@@ -1048,8 +1048,10 @@ function abrirNuevoJuego() {
     resetGameForm();
     const shell = document.getElementById('juego-form-shell');
     const bar = document.getElementById('juego-form-closed-bar');
+    const btnCancel = document.getElementById('btn-cancelar-juego');
     if (shell) shell.classList.remove('hidden');
     if (bar) bar.classList.add('hidden');
+    if (btnCancel) btnCancel.classList.remove('hidden');
     if (shell) shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
