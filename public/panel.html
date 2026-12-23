@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeonBit | Panel de Control</title>
+    <link rel="stylesheet" href="/tailwind-panel.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/panel.css?v=2">
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500 selection:text-white">
+
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+    <!-- PANTALLA DE ACCESO EN 2 PASOS -->
+    <div id="auth-screen" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo-box">⚡</div>
+                <h1 class="auth-title">
+                    <span class="txt-cyan">NEONBIT</span> <span class="txt-sep">•</span> <span class="txt-pink">STAFF PANEL</span>
+                </h1>
+                <p class="auth-subtitle">Administración SaaS • Acceso restringido</p>
+            </div>
+
+            <!-- PASO 1: CORREO Y CONTRASEÑA -->
+            <form id="auth-step1-form" onsubmit="handleLoginStep1(event)" class="auth-form">
+                <div class="auth-group">
+                    <label for="auth-email" class="auth-label">👤 Correo de Acceso</label>
+                    <input type="text" id="auth-email" required placeholder="admin@neonbit.com" class="auth-input">
+                </div>
+
+                <div class="auth-group">
+                    <label for="auth-password" class="auth-label">🔑 Contraseña</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="auth-input">
+                </div>
+
+                <button type="submit" id="btn-step1" class="auth-btn-primary">
+                    Continuar Verificación →
+                </button>
+            </form>
+
+            <!-- PASO 2: LLAVE VISUAL + PREGUNTAS DE SEGURIDAD -->
+            <form id="auth-step2-form" onsubmit="handleLoginStep2(event)" class="auth-form hidden">
+                <div class="auth-user-banner">
+                    <span>👋 Hola, <strong id="step2-username">Usuario</strong></span>
+                    <button type="button" onclick="backToStep1()" class="auth-back-link">← Cambiar</button>
+                </div>
+
+                <div class="auth-group">
+                    <label class="auth-label">🛡️ Selecciona tu Llave Visual de Seguridad</label>
+                    <div id="security-photos-grid" class="auth-photos-grid"></div>
+                </div>
+
+                <div class="auth-group">
+                    <label id="label-sec-q1" for="input-sec-a1" class="auth-label-sec">Pregunta 1</label>
+                    <input type="text" id="input-sec-a1" required placeholder="Tu respuesta..." class="auth-input-sec">
+                </div>
+
+                <div class="auth-group">
+                    <label id="label-sec-q2" for="input-sec-a2" class="auth-label-sec">Pregunta 2</label>
+                    <input type="text" id="input-sec-a2" required placeholder="Tu respuesta..." class="auth-input-sec">
+                </div>
+
+                <button type="submit" id="btn-step2" class="auth-btn-primary">
+                    🔓 Entrar al Panel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE ALERTA NEONBIT -->
+    <div id="panel-alert-modal" class="panel-modal-overlay hidden">
+        <div class="panel-modal-box">
+            <div class="panel-modal-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </div>
+            <h3 id="panel-alert-title" class="panel-modal-title">Acceso Denegado</h3>
+            <p id="panel-alert-msg" class="panel-modal-msg">Credenciales incorrectas</p>
+            <button type="button" onclick="cerrarPanelAlert()" class="panel-modal-btn">ENTENDIDO</button>
+        </div>
+    </div>
+
+    <!-- PANEL PRINCIPAL -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row-reverse">
+        <header class="lg:hidden flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800 sticky top-0 z-30">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-bolt text-cyan-400 text-lg"></i>
+                <span class="font-bold text-white">NeonBit</span>
+            </div>
+            <button type="button" onclick="toggleMobileSidebar()" class="p-2 rounded-lg bg-slate-900 text-slate-300 border border-slate-800">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </header>
+
+        <aside id="sidebar" class="fixed inset-y-0 right-0 z-40 w-72 bg-slate-950/95 backdrop-blur-xl border-l border-cyan-500/20 transform translate-x-full lg:translate-x-0 lg:static transition-transform duration-200 flex flex-col justify-between shadow-2xl">
+            <div>
+                <!-- Logo NeonBit -->
+                <div class="p-5 border-b border-slate-800/80 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/25 to-blue-600/25 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-lg shadow-cyan-500/20">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-extrabold text-white tracking-wide leading-none">NeonBit</h2>
+                            <span id="sidebar-plan-badge" class="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">STAFF (ADMIN)</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Perfil con Llave Visual -->
+                <div class="p-4 border-b border-slate-800/60 flex items-center gap-3 bg-slate-900/40">
+                    <img id="user-sec-avatar" src="" alt="Seguridad" class="w-11 h-11 rounded-full object-cover border-2 border-cyan-400/60 shadow-md shadow-cyan-500/20 bg-slate-800">
+                    <div class="overflow-hidden">
+                        <p id="sidebar-user-name" class="text-xs font-extrabold text-white uppercase tracking-wide truncate">JINX (OWNER)</p>
+                        <p id="sidebar-business-name" class="text-xs text-cyan-400/80 truncate">NeonBit</p>
+                    </div>
+                </div>
+
+                <!-- Menú de Navegación Neon -->
+                <nav class="p-3.5 space-y-2 text-xs">
+                    <button type="button" onclick="navigate('dashboard')" data-nav="dashboard" class="sidebar-link neon-nav-btn active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="nav-icon-box text-cyan-400"><i class="fa-solid fa-chart-pie"></i></span>
+                        <span>Resumen General</span>
+                    </button>
+
+                    <button onclick="navigate('wa-chats')" data-nav="wa-chats" data-perm="use_whatsapp" class="sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-300 text-xs font-semibold">
+                        <span class="nav-icon-box text-emerald-400"><i class="fa-solid fa-comments"></i></span>
+                        <span>Chats & Captures WS</span>
+                    </button>
+
+
+                    <button type="button" onclick="navigate('recargas-web')" data-nav="recargas-web" data-perm="manage_recargas" class="sidebar-link neon-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="flex items-center gap-3">
+                            <span class="nav-icon-box text-sky-400"><i class="fa-solid fa-gem"></i></span>
+                            <span>Web Site</span>
+                        </span>
+                        <span id="badge-recargas-web" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white shadow-sm shadow-rose-500/50">0</span>
+                    </button>
+
+                    <button type="button" onclick="navigate('recargas-ws')" data-nav="recargas-ws" data-perm="manage_recargas" class="sidebar-link neon-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="flex items-center gap-3">
+                            <span class="nav-icon-box text-emerald-400"><i class="fa-brands fa-whatsapp"></i></span>
+                            <span>Whatsapp</span>
+                        </span>
+                        <span id="badge-recargas-ws" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white shadow-sm shadow-rose-500/50">0</span>
+                    </button>
+
+                    <button type="button" onclick="navigate('recargas-manuales')" data-nav="recargas-manuales" data-perm="manage_recargas" class="sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="nav-icon-box text-amber-400"><i class="fa-solid fa-bolt"></i></span>
+                        <span>Manual</span>
+                    </button>
+
+                    <button type="button" onclick="navigate('compras')" data-nav="compras" data-perm="manage_recargas" class="sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="nav-icon-box text-pink-400"><i class="fa-solid fa-bag-shopping"></i></span>
+                        <span>Compras</span>
+                    </button>
+
+
+                    <!-- Control de Inventario (desactivado) -->
+                    <!-- <button type="button" onclick="navigate('inventario')" data-nav="inventario" data-perm="manage_pos" class="sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="nav-icon-box text-indigo-400"><i class="fa-solid fa-boxes-stacked"></i></span>
+                        <span>Inventario</span>
+                    </button> -->
+
+                    <button type="button" onclick="navigate('history')" data-nav="history" class="sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="nav-icon-box text-teal-400"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                        <span>Historial</span>
+                    </button>
+
+                    <button type="button" onclick="navigate('juegos')" data-nav="juegos" class="neon-nav-btn sidebar-link w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">
+                        <i class="nav-icon-box fa-solid fa-gamepad w-4 text-center text-cyan-400"></i>
+                        <span>Inventario</span>
+                    </button>
+
+                    <button type="button" onclick="navigate('diseno')" data-nav="diseno" data-perm="manage_recargas" class="sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs text-slate-300">
+                        <span class="nav-icon-box text-pink-400"><i class="fa-solid fa-paintbrush"></i></span>
+                        <span>Diseño Web</span>
+                    </button>
+
+                    <button onclick="navigate('automatizacion')" id="nav-automatizacion" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800/60 hover:text-white text-sm font-semibold transition">
+                        <i class="fa-solid fa-bolt w-5 text-amber-400"></i>
+                        <span>Automatización</span>
+                    </button>
+
+                    <button type="button" onclick="navigate('adminhub')" data-nav="adminhub" data-perm="manage_team" class="sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-300">
+                        <span class="nav-icon-box text-emerald-400"><i class="fa-solid fa-robot"></i></span>
+                        <span>Gestión &amp; WhatsBot</span>
+                    </button>
+
+                    <button type="button" id="nav-superadmin" onclick="navigate('superadmin')" data-nav="superadmin" class="hidden sidebar-link neon-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-amber-400">
+                        <span class="nav-icon-box text-amber-400"><i class="fa-solid fa-crown"></i></span>
+                        <span>Panel Admin</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Botón Cerrar Sesión Neon -->
+            <div class="p-4 border-t border-slate-800/80">
+                <button type="button" onclick="logout()" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 hover:border-rose-400 text-rose-300 text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-rose-500/10 transition">
+                    <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+                </button>
+            </div>
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="flex-1 p-4 lg:p-8 overflow-y-auto space-y-6">
+
+            <!-- 1. DASHBOARD -->
+            <section id="view-dashboard" class="space-y-6">
+                <div class="neon-card p-5 sm:p-6 rounded-2xl border border-cyan-500/25 bg-gradient-to-r from-slate-900/95 via-cyan-950/20 to-slate-900/95 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-400 text-xl shadow-lg shadow-cyan-500/20">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Resumen General</h1>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">● En Vivo</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-0.5">Monitoreo en tiempo real de ventas, recargas automatizadas y tráfico WhatsApp</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="loadDashboard()" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-xs font-bold text-cyan-300 shadow-md shadow-cyan-500/10 transition flex items-center gap-2">
+                        <i class="fa-solid fa-rotate"></i> Actualizar Datos
+                    </button>
+                </div>
+
+                <!-- Tarjetas KPI Neon -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="kpi-neon-card p-5 rounded-2xl relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ventas POS Totales</p>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                                <i class="fa-solid fa-sack-dollar"></i>
+                            </div>
+                        </div>
+                        <h3 id="stat-sales" class="text-3xl font-extrabold text-emerald-400 mt-3 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">$0.00</h3>
+                        <p id="stat-orders" class="text-[11px] text-slate-400 mt-1.5">0 órdenes registradas</p>
+                    </div>
+
+                    <div class="kpi-neon-card p-5 rounded-2xl relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Productos Activos</p>
+                            <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                                <i class="fa-solid fa-boxes-stacked"></i>
+                            </div>
+                        </div>
+                        <h3 id="stat-products" class="text-3xl font-extrabold text-cyan-400 mt-3 drop-shadow-[0_0_10px_rgba(34,211,238,0.3)]">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1.5">Sincronizados con catálogo IA</p>
+                    </div>
+
+                    <div class="kpi-neon-card p-5 rounded-2xl relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Clientes CRM</p>
+                            <div class="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                        </div>
+                        <h3 id="stat-contacts" class="text-3xl font-extrabold text-purple-400 mt-3 drop-shadow-[0_0_10px_rgba(192,132,252,0.3)]">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1.5">Base de compradores guardada</p>
+                    </div>
+
+                    <div class="kpi-neon-card p-5 rounded-2xl relative overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Mensajes WhatsApp</p>
+                            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                                <i class="fa-brands fa-whatsapp"></i>
+                            </div>
+                        </div>
+                        <h3 id="stat-messages" class="text-3xl font-extrabold text-amber-400 mt-3 drop-shadow-[0_0_10px_rgba(251,191,36,0.3)]">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1.5">Interacciones entrantes y bot</p>
+                    </div>
+                </div>
+
+                <!-- Centro de Acción Rápida y Estado de Motores -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-2 neon-card p-5 rounded-2xl space-y-4">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-bolt text-cyan-400"></i> Accesos Directos de Operación
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" onclick="navigate('recargas-web')" class="p-4 rounded-xl bg-slate-900/90 hover:bg-cyan-500/10 border border-slate-800 hover:border-cyan-400/50 text-left transition flex items-center gap-3.5 group">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center text-base group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-gem"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Aprobar Recargas Web</p>
+                                    <p class="text-[11px] text-slate-400">Despacho API (WEB)</p>
+                                </div>
+                            </button>
+
+                            <button type="button" onclick="navigate('recargas-ws')" class="p-4 rounded-xl bg-slate-900/90 hover:bg-emerald-500/10 border border-slate-800 hover:border-emerald-400/50 text-left transition flex items-center gap-3.5 group">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-base group-hover:scale-110 transition">
+                                    <i class="fa-brands fa-whatsapp"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Aprobar WhatsApp (WS)</p>
+                                    <p class="text-[11px] text-slate-400">Despacho API (WS)</p>
+                                </div>
+                            </button>
+
+                            <button type="button" onclick="navigate('inventario')" class="p-4 rounded-xl bg-slate-900/90 hover:bg-purple-500/10 border border-slate-800 hover:border-purple-400/50 text-left transition flex items-center gap-3.5 group">
+                                <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center text-base group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-cash-register"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Inventario &amp; Caja POS</p>
+                                    <p class="text-[11px] text-slate-400">Cobrar tickets y gestionar stock</p>
+                                </div>
+                            </button>
+
+                            <button type="button" onclick="navigate('compras')" class="p-4 rounded-xl bg-slate-900/90 hover:bg-amber-500/10 border border-slate-800 hover:border-amber-400/50 text-left transition flex items-center gap-3.5 group">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-base group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-bag-shopping"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Historial de Compras</p>
+                                    <p class="text-[11px] text-slate-400">Auditoría de captures y entregas</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="neon-card p-5 rounded-2xl space-y-3.5">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-shield-halved text-emerald-400"></i> Estado del Ecosistema
+                        </h3>
+                        <div class="space-y-2.5 text-xs">
+                            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                                <span class="text-slate-300">Motor Pases de Nivel</span>
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-bold text-[10px]">ACTIVO</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                                <span class="text-slate-300">Cola Auto-Stock (15m)</span>
+                                <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 font-bold text-[10px]">EN LÍNEA</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
+                                <span class="text-slate-300">Lectura IA Comprobantes</span>
+                                <span class="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-400 font-bold text-[10px]">GEMINI IA</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <section id="view-wa-chats" class="hidden space-y-5">
+    <div class="manual-neon-shell rounded-3xl p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/20 pb-4 mb-4">
+            <div>
+                <h2 class="text-lg font-black text-white flex items-center gap-2">
+                    <span>💬</span> <span>Chats, Captures y Órdenes de Clientes WS</span>
+                </h2>
+                <p class="text-xs text-slate-400">Historial en tiempo real, comprobantes enviados por cada cliente y respuesta directa.</p>
+            </div>
+            <button type="button" onclick="loadWaChatsList()" class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-300 text-xs font-bold">
+                🔄 Actualizar
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[540px]">
+            <!-- COLUMNA IZQUIERDA: LISTA DE CLIENTES -->
+            <div class="lg:col-span-4 bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2 max-h-[600px] overflow-y-auto" id="wa-chats-sidebar">
+                <p class="text-xs text-slate-500 text-center py-8">Cargando conversaciones...</p>
+            </div>
+
+            <!-- COLUMNA DERECHA: CONVERSACIÓN + CAPTURES + ÓRDENES -->
+            <div class="lg:col-span-8 bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                <div id="wa-chat-header" class="border-b border-slate-800 pb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs font-bold text-slate-400">Selecciona un cliente de la izquierda para ver su chat y captures</p>
+                </div>
+
+                <!-- ÓRDENES GUARDADAS DE ESE CLIENTE -->
+                <div id="wa-chat-orders-bar" class="hidden flex flex-wrap gap-2 pb-2 border-b border-slate-800/80"></div>
+
+                <!-- MENSAJES Y CAPTURES -->
+                <div id="wa-chat-messages-box" class="flex-1 space-y-3 max-h-[380px] overflow-y-auto pr-1 py-2">
+                    <div class="text-center text-xs text-slate-500 py-16">Sin conversación seleccionada</div>
+                </div>
+
+                <!-- CAJA DE RESPUESTA MANUAL -->
+                <form onsubmit="sendManualWaChatReply(event)" id="wa-chat-reply-form" class="hidden flex gap-2 pt-2 border-t border-slate-800">
+                    <input type="text" id="wa-chat-reply-input" class="manual-neon-input flex-1 rounded-xl px-3.5 py-2.5 text-xs text-white" placeholder="Escribe un mensaje manual al cliente...">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 font-extrabold text-xs">
+                        Enviar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+
+
+
+
+
+            <!-- RECARGAS MANUALES (ESTILO NEONBIT 3D) -->
+            <section id="view-recargas-manuales" class="hidden space-y-6">
+                <div class="neon-card p-5 sm:p-6 rounded-2xl border border-amber-400/40 bg-gradient-to-r from-slate-950 via-amber-950/25 to-cyan-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_30px_rgba(245,158,11,0.14)]">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/25 to-pink-500/25 border border-amber-400/60 flex items-center justify-center text-amber-300 text-xl shadow-[0_0_20px_rgba(251,191,36,0.3)]">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">Recargas Manuales</h1>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/50 shadow-[0_0_12px_rgba(251,191,36,0.25)]">Despacho Directo</span>
+                            </div>
+                            <p class="text-xs text-slate-300/80 mt-0.5">Registra y procesa recargas manuales de manera sencilla.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="manual-neon-shell p-6 sm:p-7 rounded-3xl space-y-6">
+                    <form id="form-recarga-manual" onsubmit="submitManualRecharge(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                        <!-- JUEGO ANCLADO AL CATÁLOGO -->
+                        <div class="manual-field-card manual-glow-sky">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="manual-juego" class="manual-field-label !mb-0 text-sky-300">
+                                    <span>🎮</span> <span>Juego</span>
+                                </label>
+                                <button type="button" onclick="navigate('juegos')" class="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 underline">
+                                    + Gestionar
+                                </button>
+                            </div>
+                            <select id="manual-juego" onchange="syncManualRechargeUI()" class="manual-neon-input w-full rounded-xl px-3.5 py-3 text-white font-semibold">
+                            </select>
+                        </div>
+
+                        <!-- MODALIDAD (SE ADAPTA AL JUEGO: PASE+DIRECTO O SOLO DIRECTO) -->
+                        <div id="manual-ff-options" class="manual-field-card manual-glow-amber">
+                            <label for="manual-modalidad-ff" class="manual-field-label text-amber-300">
+                                <span>🎟️</span> <span>Modalidad</span>
+                            </label>
+                            <select id="manual-modalidad-ff" onchange="syncManualModalidadUI()" class="manual-neon-input w-full rounded-xl px-3.5 py-3 text-white font-semibold">
+                                <option value="pase">Pasarela</option>
+                                <option value="directo">Directo por ID</option>
+                            </select>
+                        </div>
+
+                        <!-- DIAMANTES MANUALES -->
+                        <div class="manual-field-card manual-glow-pink">
+                            <label for="manual-paquete" class="manual-field-label text-pink-300">
+                                <span>Diamantes</span>
+                            </label>
+                            <input id="manual-paquete" type="number" min="1" placeholder="Ej: 110 o 1166" required class="manual-neon-input w-full rounded-xl px-3.5 py-3 text-white font-mono font-bold">
+                        </div>
+
+                        <!-- ID DEL JUGADOR (DISPARA VERIFICACIÓN DE NICKNAME) -->
+                        <div class="manual-field-card manual-glow-emerald">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="manual-player-id" class="manual-field-label !mb-0 text-emerald-300">
+                                    <span>ID del Jugador</span>
+                                </label>
+                                <button type="button" onclick="verificarNicknameManual(true)" class="text-[10px] font-bold text-emerald-300 hover:text-white">
+                                    Verificar ID
+                                </button>
+                            </div>
+                            <input id="manual-player-id" type="text" inputmode="numeric" placeholder="Ingresa el ID del jugador" required oninput="onManualPlayerIdInput()" class="manual-neon-input w-full rounded-xl px-3.5 py-3 text-white font-mono font-bold">
+                        </div>
+
+                        <!-- NICKNAME NO RELLENABLE (AUTO-VERIFICADO POR ID) -->
+                        <div class="manual-field-card manual-glow-purple">
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="manual-nickname" class="manual-field-label !mb-0 text-purple-300">
+                                    <span>Nickname</span>
+                                </label>
+                                <span id="manual-nick-status" class="text-[10px] font-bold text-slate-400">Esperando ID</span>
+                            </div>
+                            <input id="manual-nickname" type="text" readonly placeholder="Se verifica automáticamente" class="manual-neon-input manual-readonly-input w-full rounded-xl px-3.5 py-3 text-purple-200 font-bold cursor-not-allowed">
+                        </div>
+
+                        <!-- MONTO BS / REF -->
+                        <div class="manual-field-card manual-glow-cyan">
+                            <label for="manual-total-bs" class="manual-field-label text-cyan-300">
+                                <span>Monto Bs. / Ref <span class="text-slate-400 font-normal">(opcional)</span></span>
+                            </label>
+                            <input id="manual-total-bs" type="text" placeholder="Ej: Bs. 750,00" class="manual-neon-input w-full rounded-xl px-3.5 py-3 text-white font-mono">
+                        </div>
+
+                        <div class="col-span-full flex flex-wrap items-center gap-3 pt-2">
+                            <button type="button" id="btn-manual-verify-passes" onclick="verifyManualPasses()" class="manual-btn-verify px-5 py-3 rounded-xl font-extrabold text-xs flex items-center gap-2">
+                                <span>Verificar Pases</span>
+                            </button>
+                            <button type="submit" id="btn-manual-submit" class="manual-btn-submit px-6 py-3 rounded-xl font-extrabold text-xs text-white flex items-center gap-2">
+                                <span>Procesar Recarga</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="manual-recharge-result" class="hidden"></div>
+                </div>
+            </section>
+
+            <!-- Pestañas Superiores de Inventario y POS (2 columnas pareadas) -->
+            <div id="inv-big-tabs" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button type="button" id="big-tab-catalogo" onclick="switchInventarioTab('catalogo')" class="p-4 sm:p-5 rounded-2xl border-2 border-cyan-400 bg-gradient-to-r from-cyan-500/20 via-slate-900/90 to-slate-900/95 text-left flex items-center justify-between shadow-lg shadow-cyan-500/15 transition">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 text-lg shadow-md shadow-cyan-500/20">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-extrabold text-white">Catálogo e Inventario</p>
+                            <p class="text-xs text-cyan-300/80">Agregar, editar y controlar stock</p>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-[10px] font-extrabold text-cyan-300 uppercase">Catálogo</span>
+                </button>
+
+                <button type="button" id="big-tab-pos" onclick="switchInventarioTab('pos')" class="p-4 sm:p-5 rounded-2xl border border-emerald-400/50 bg-slate-900/85 hover:border-emerald-400 text-left flex items-center justify-between transition">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-lg">
+                            <i class="fa-solid fa-cash-register"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-extrabold text-white">Punto de Venta (POS)</p>
+                            <p class="text-xs text-slate-400">Caja rápida y cobro de tickets</p>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-extrabold text-emerald-300 uppercase">Caja POS</span>
+                </button>
+            </div>
+
+            <!-- 2. PUNTO DE VENTA (POS) -->
+            <section id="view-pos" class="hidden space-y-6">
+                <div class="neon-card p-5 sm:p-6 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-slate-900/95 via-emerald-950/20 to-slate-900/95 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-xl">
+                            <i class="fa-solid fa-cash-register"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Punto de Venta (POS)</h1>
+                            <p class="text-xs text-slate-400 mt-0.5">Cobro rápido de tickets y descuento automático de inventario</p>
+                        </div>
+                    </div>
+                    <span class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-400/35 text-xs font-extrabold text-emerald-300">
+                        🧾 Caja Activa
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass text-cyan-400 text-xs absolute left-4 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="pos-search" oninput="renderPosProducts()" placeholder="Buscar producto por nombre o SKU..." class="w-full rounded-xl pl-10 pr-4 py-3 text-xs">
+                        </div>
+                        <div id="pos-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-[#0d1323] border border-cyan-500/35 flex flex-col justify-between space-y-4 h-fit">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                                <h3 class="font-extrabold text-white text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-receipt text-cyan-400"></i> Ticket Actual
+                                </h3>
+                                <button type="button" onclick="posCart=[]; renderPosCart();" class="text-[11px] font-bold text-rose-400 hover:text-rose-300">
+                                    Limpiar
+                                </button>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <input type="text" id="pos-customer-name" placeholder="👤 Nombre o ID del cliente" class="w-full rounded-xl px-3.5 py-2.5 text-xs">
+                                <input type="text" id="pos-customer-phone" placeholder="📱 Teléfono WhatsApp (opcional)" class="w-full rounded-xl px-3.5 py-2.5 text-xs">
+                                <select id="pos-payment" class="w-full rounded-xl px-3.5 py-2.5 text-xs">
+                                    <option value="Pago Móvil">🏦 Pago Móvil</option>
+                                    <option value="Transferencia">💳 Transferencia Bancaria</option>
+                                    <option value="Binance / USDT">🪙 Binance Pay / USDT</option>
+                                    <option value="Efectivo Divisas">💵 Efectivo ($ USD)</option>
+                                    <option value="Efectivo Bolívares">💴 Efectivo (Bs.)</option>
+                                </select>
+                            </div>
+
+                            <div id="pos-cart-items" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800 space-y-3">
+                            <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                                <span class="text-xs font-bold text-emerald-200">💰 Total a Cobrar</span>
+                                <span id="pos-total" class="text-xl font-black text-emerald-400">$0.00</span>
+                            </div>
+
+                            <button type="button" onclick="checkoutPOS()" class="w-full py-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-300 hover:text-white font-extrabold text-xs tracking-wide transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-check-circle"></i> Cobrar y Registrar Venta
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vista Catálogo e Inventario -->
+            <section id="view-products" class="hidden space-y-6">
+                <div class="neon-card inventario-header-card p-5 sm:p-6 rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-slate-900/95 via-indigo-950/20 to-slate-900/95 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/40 flex items-center justify-center text-indigo-400 text-xl shadow-lg shadow-indigo-500/20">
+                            <i class="fa-solid fa-boxes-stacked"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Inventario y Catálogo</h1>
+                            <p class="text-xs text-slate-400 mt-0.5">Productos sincronizados con el Punto de Venta y WhatsBot IA</p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="openProductModal()" class="self-start sm:self-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-extrabold shadow-lg shadow-cyan-500/25 transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Nuevo Producto
+                    </button>
+                </div>
+
+                <div class="neon-table-wrapper rounded-2xl overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-cyan-300 uppercase tracking-wider text-[11px]">
+                            <tr>
+                                <th class="p-3.5">Producto</th>
+                                <th class="p-3.5">SKU</th>
+                                <th class="p-3.5">Precio</th>
+                                <th class="p-3.5">Stock</th>
+                                <th class="p-3.5">Categoría</th>
+                                <th class="p-3.5 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- CABECERA UNIFICADA: EQUIPO + AJUSTES IA + WHATSBOT -->
+            <div id="adminhub-big-tabs" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 mb-2">
+                <button type="button" id="big-tab-team" onclick="switchAdminHubTab('team')" class="p-4 rounded-2xl border-2 border-cyan-400 bg-cyan-500/15 text-left flex items-center justify-between transition shadow-lg">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🛡️</span>
+                        <div>
+                            <p class="font-extrabold text-white text-sm">Equipo y Permisos</p>
+                            <p class="text-[11px] text-cyan-300">Workers y accesos</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-users-gear text-xl text-cyan-400"></i>
+                </button>
+
+                <button type="button" id="big-tab-settings" onclick="switchAdminHubTab('settings')" class="p-4 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-purple-500/50 text-left flex items-center justify-between transition">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">⚙️</span>
+                        <div>
+                            <p class="font-extrabold text-white text-sm">Ajustes &amp; IA</p>
+                            <p class="text-[11px] text-purple-300">Tienda y cerebro del Bot</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-brain text-xl text-purple-400"></i>
+                </button>
+
+                <button type="button" id="big-tab-whatsapp" onclick="switchAdminHubTab('whatsapp')" class="p-4 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-emerald-500/50 text-left flex items-center justify-between transition">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🤖</span>
+                        <div>
+                            <p class="font-extrabold text-white text-sm">WhatsBot</p>
+                            <p class="text-[11px] text-emerald-400">Líneas QR y campañas</p>
+                        </div>
+                    </div>
+                    <i class="fa-brands fa-whatsapp text-2xl text-emerald-400"></i>
+                </button>
+            </div>
+
+            <!-- 4. WHATSAPP & BOT IA -->
+            <section id="view-whatsapp" class="hidden space-y-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xl font-bold text-white">📱 WhatsApp Multi-Cuenta &amp; Bot IA</h2>
+                    <button type="button" onclick="createWhatsAppAccount()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Vincular Línea</button>
+                </div>
+                <div id="wa-accounts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+                <div class="neon-card p-5 rounded-2xl border border-slate-800 space-y-3">
+                    <h3 class="font-bold text-white text-sm">📢 Envío Masivo Anti-Ban</h3>
+                    <select id="bulk-session-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="fillPhonesFromContacts()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-cyan-400 text-xs">Cargar desde Contactos</button>
+                        <input type="number" id="bulk-delay" value="6" min="3" class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" title="Segundos entre mensajes">
+                    </div>
+                    <textarea id="bulk-phones" rows="3" placeholder="Números (uno por línea, ej. 584241234567)" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white"></textarea>
+                    <textarea id="bulk-message" rows="3" placeholder="Mensaje promocional..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white"></textarea>
+                    <button type="button" onclick="sendBulkWhatsApp()" class="px-5 py-2.5 rounded-xl bg-cyan-600 text-white text-xs font-bold">Iniciar Campaña</button>
+                </div>
+            </section>
+
+            <!-- 5. RECARGAS WEB & WS -->
+            <section id="view-recargas" class="hidden space-y-6">
+                <div class="neon-card p-5 sm:p-6 rounded-2xl border border-cyan-500/30 bg-gradient-to-r from-slate-900/95 via-cyan-950/25 to-slate-900/95 flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-400 text-xl shadow-lg shadow-cyan-500/20">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div>
+                            <h1 id="titulo-seccion-recargas" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">RECARGAS WEB</h1>
+                            <p class="text-xs text-slate-400 mt-0.5">Control total de ordenes recibidas</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2.5">
+                        <button type="button" onclick="filtrarRecargas('pendiente', this)" class="rec-filtro active-pendiente px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+                            <span>⏳</span> Pendientes
+                        </button>
+                        <button type="button" onclick="filtrarRecargas('esperando_stock', this)" class="rec-filtro px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+                            <span>📦</span> Stock Pases
+                        </button>
+                        <button type="button" onclick="filtrarRecargas('completada', this)" class="rec-filtro px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+                            <span>✅</span> Completadas
+                        </button>
+                        <button type="button" onclick="filtrarRecargas('rechazada', this)" class="rec-filtro px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5">
+                            <span>❌</span> Rechazadas
+                        </button>
+                    </div>
+                </div>
+
+                <div id="ws-recargas-summary-bar" class="hidden mb-4 p-4 rounded-2xl bg-emerald-950/25 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+                    <div id="lista-recargas-web" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+            </section>
+
+            <!-- 6. HISTORIAL DE COMPRAS (WEB & WHATSAPP) -->
+            <section id="view-compras" class="hidden space-y-6">
+                <div class="neon-card p-5 sm:p-6 rounded-2xl border border-pink-500/25 bg-gradient-to-r from-slate-900/95 via-pink-950/15 to-slate-900/95 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-pink-500/15 border border-pink-400/40 flex items-center justify-center text-pink-400 text-xl shadow-lg shadow-pink-500/20">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Historial de Compras <!-- <span class="text-cyan-400">(Web &amp; WS)</span> --></h1>
+                            <p class="text-xs text-slate-400 mt-0.5">Registro completo de pedidos</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 text-xs font-extrabold">
+                        <span id="compras-stat-total" class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/40 text-cyan-300 shadow-md shadow-cyan-500/10">Total: 0</span>
+                        <span id="compras-stat-ok" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 shadow-md shadow-emerald-500/10">✅ 0</span>
+                        <span id="compras-stat-pend" class="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 shadow-md shadow-amber-500/10">⏳ 0</span>
+                    </div>
+                </div>
+
+                <div class="neon-card p-4 rounded-2xl grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass text-cyan-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="compras-search" oninput="renderCompras()" placeholder="Buscar por #Orden, ID, Nickname o Ref..." class="neon-input w-full rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white">
+                    </div>
+                    <select id="compras-filtro-origen" onchange="renderCompras()" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs text-slate-200">
+                        <option value="all">🌐 Todos los orígenes</option>
+                        <option value="Web">💎 Solo Tienda Web</option>
+                        <option value="WhatsApp">📱 Solo WhatsApp (WS)</option>
+                    </select>
+                    <select id="compras-filtro-estado" onchange="renderCompras()" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs text-slate-200">
+                        <option value="all">📊 Todos los estados</option>
+                        <option value="pendiente">⏳ Pendientes</option>
+                        <option value="completada">✅ Completadas</option>
+                        <option value="rechazada">❌ Rechazadas</option>
+                    </select>
+                </div>
+
+                <div class="neon-table-wrapper rounded-2xl overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="text-cyan-300 uppercase tracking-wider text-[11px]">
+                            <tr>
+                                <th class="p-3.5">Orden / Origen</th>
+                                <th class="p-3.5">Jugador</th>
+                                <th class="p-3.5">Paquete</th>
+                                <th class="p-3.5">Pago &amp; Ref</th>
+                                <th class="p-3.5">Entrega / Aprobador</th>
+                                <th class="p-3.5">Estado</th>
+                                <th class="p-3.5 text-right">Capture</th>
+                            </tr>
+                        </thead>
+                        <tbody id="compras-table-body" class="divide-y divide-slate-800/70"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- GESTIÓN DE JUEGOS Y PAQUETES DE LA TIENDA -->
+            <section id="view-juegos" class="hidden space-y-6">
+                <div class="neon-card p-5 sm:p-6 rounded-2xl border border-cyan-400/40 bg-gradient-to-r from-slate-950 via-cyan-950/25 to-purple-950/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_0_30px_rgba(34,211,238,0.14)]">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/25 to-purple-500/25 border border-cyan-400/60 flex items-center justify-center text-cyan-300 text-xl shadow-[0_0_20px_rgba(34,211,238,0.3)]">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">Inventario NeonBit</h1>
+                            <p class="text-xs text-slate-300/80 mt-0.5">Control de objetos de la pagina</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Boton para abrir el formulario en modo creacion -->
+                <div id="juego-form-closed-bar" class="flex justify-end">
+                    <button type="button" onclick="abrirNuevoJuego()" class="px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs shadow-lg shadow-cyan-500/10 transition">
+                        ➕ Nuevo Producto
+                    </button>
+                </div>
+
+                <!-- Formulario Completo del Juego (oculto hasta crear o editar) -->
+                <div id="juego-form-shell" class="manual-neon-shell p-6 rounded-3xl space-y-5 hidden">
+                    <div class="flex items-center justify-between">
+                        <h2 id="juego-form-title" class="text-sm font-extrabold text-cyan-300 flex items-center gap-2">
+                            <span>➕</span> <span>Registrar / Editar Juego</span>
+                        </h2>
+                        <button type="button" id="btn-cancelar-juego" onclick="resetGameForm()" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs">
+                            ✕ Cancelar edición
+                        </button>
+                    </div>
+
+                    <form id="form-juego-catalogo" onsubmit="saveGameCatalogItem(event)" class="space-y-5 text-xs">
+                        <input type="hidden" id="juego-edit-id" value="">
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <!-- NOMBRE -->
+                            <div class="manual-field-card manual-glow-sky">
+                                <label for="juego-nombre" class="manual-field-label text-sky-300">
+                                    <span>Nombre del Juego</span>
+                                </label>
+                                <input id="juego-nombre" type="text" required class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-semibold">
+                            </div>
+
+                            <!-- LOGO (URL O RUTA CON PREVIEW) -->
+                            <div class="manual-field-card manual-glow-cyan">
+                                <label for="juego-logo" class="manual-field-label text-cyan-300">
+                                    <span>Logo (URL)</span>
+                                </label>
+                                <div class="flex items-center gap-2.5">
+                                    <img id="juego-logo-preview" src="https://placehold.co/80x80/0f172a/22d3ee?text=LOGO" alt="Logo" class="w-10 h-10 rounded-xl object-cover border border-cyan-400/50 bg-slate-950 shrink-0">
+                                    <input id="juego-logo" type="text" oninput="previewGameLogo(this.value)" required class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-mono text-[11px]">
+                                </div>
+                            </div>
+
+                            <!-- MODALIDAD -->
+                            <div class="manual-field-card manual-glow-amber">
+                                <label for="juego-soporta-pase" class="manual-field-label text-amber-300">
+                                    <span>🎟️</span> <span>Modalidad</span>
+                                </label>
+                                <select id="juego-soporta-pase" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-semibold">
+                                    <option value="0">Directo > ID</option>
+                                    <option value="1">Pasarela > Directo > ID</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- TEXTOS DE LA TIENDA Y PROCESO DE COMPRA (EDITABLES POR JUEGO) -->
+                        <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 border border-cyan-400/35 space-y-4">
+                            <div>
+                                <h3 class="text-xs font-extrabold text-cyan-300 flex items-center gap-2">
+                                <span class="text-xs font-bold span text-cyan-300">Textos de la Tienda</span>
+                                </h3>
+                                <p class="text-[11px] text-slate-400">Personaliza la descripción del cartel.</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div class="sm:col-span-2">
+                                    <label for="juego-descripcion" class="block text-[11px] font-bold text-slate-300 mb-1">Descripción del Banner Superior</label>
+                                    <input id="juego-descripcion" type="text" class="manual-neon-input w-full rounded-xl px-3.5 py-2 text-white">
+                                </div>
+
+                                <!-- <div>
+                                    <label for="juego-paso1-titulo" class="block text-[11px] font-bold text-slate-300 mb-1">Título Paso 1 (ID)</label>
+                                    <input id="juego-paso1-titulo" type="text" placeholder="Ej: ID DE JUGADOR" class="manual-neon-input w-full rounded-xl px-3.5 py-2 text-white">
+                                </div>
+
+                                <div>
+                                    <label for="juego-id-placeholder" class="block text-[11px] font-bold text-slate-300 mb-1">Placeholder del Campo ID</label>
+                                    <input id="juego-id-placeholder" type="text" placeholder="Ej: Escribe tu ID" class="manual-neon-input w-full rounded-xl px-3.5 py-2 text-white">
+                                </div>
+
+                                <div>
+                                    <label for="juego-paso2-titulo" class="block text-[11px] font-bold text-slate-300 mb-1">Título Paso 2 (Paquetes)</label>
+                                    <input id="juego-paso2-titulo" type="text" placeholder="Ej: ELIGE EL PAQUETE" class="manual-neon-input w-full rounded-xl px-3.5 py-2 text-white">
+                                </div>
+
+                                <div>
+                                    <label for="juego-guia-tip" class="block text-[11px] font-bold text-slate-300 mb-1">Tip "¿Dónde veo mi ID?"</label>
+                                    <input id="juego-guia-tip" type="text" placeholder="Ej: Entra al juego, toca tu perfil en la esquina superior izquierda..." class="manual-neon-input w-full rounded-xl px-3.5 py-2 text-white">
+                                </div> -->
+                            </div>
+                        </div>
+
+                        <!-- CONSTRUCTOR DE PAQUETES (CANTIDAD + BONUS, PRECIO E ID DE CENTRAL) -->
+                        <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/85 border border-pink-400/35 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-xs font-extrabold text-pink-300 flex items-center gap-2">
+                                        <span class="text-xs font-bold text-pink-300">Ajustes de paquetes</span>
+                                    </h3>
+                                    <p class="text-[11px] text-slate-400">Todo lo relacionado a los Paquetes, <span class="text-emerald-300 font-semibold">la tienda los detecta automáticamente.</span></p>
+                                </div>
+                                <button type="button" onclick="addGamePackageRow()" class="px-3.5 py-2 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-400/60 text-pink-200 font-extrabold text-xs transition">
+                                    + Agregar Paquete
+                                </button>
+                            </div>
+
+                            <div id="juego-paquetes-list" class="space-y-2.5">
+                                <!-- Filas dinámicas de paquetes -->
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end">
+                            <button type="submit" class="manual-btn-submit py-3 px-6 rounded-xl font-extrabold text-xs text-white flex items-center gap-2">
+                                <span id="juego-submit-label">Guardar al Inventario</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tarjetas de Juegos Registrados -->
+                <div id="juegos-catalogo-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                </div>
+            </section>
+
+            <!-- 7. HISTORIAL GENERAL -->
+            <section id="view-history" class="hidden space-y-6">
+                <div class="neon-card p-5 sm:p-6 rounded-2xl border border-teal-500/25 bg-gradient-to-r from-slate-900/95 via-teal-950/20 to-slate-900/95 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-teal-500/15 border border-teal-400/40 flex items-center justify-center text-teal-400 text-xl shadow-lg shadow-teal-500/20">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Historial General</h1>
+                            <p class="text-xs text-slate-400 mt-0.5">Auditoría en tiempo real de ventas POS, mensajes WhatsApp y acciones del equipo</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="filterHistory('all')" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs font-bold shadow-md shadow-cyan-500/15 transition">Todo</button>
+                        <button type="button" onclick="filterHistory('sale')" class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-emerald-500/15 border border-slate-700 hover:border-emerald-400/50 text-slate-300 hover:text-emerald-300 text-xs font-bold transition">Ventas</button>
+                        <button type="button" onclick="filterHistory('whatsapp')" class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-sky-500/15 border border-slate-700 hover:border-sky-400/50 text-slate-300 hover:text-sky-300 text-xs font-bold transition">WhatsApp</button>
+                        <button type="button" onclick="filterHistory('audit')" class="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-amber-500/15 border border-slate-700 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 text-xs font-bold transition">Auditoría</button>
+                    </div>
+                </div>
+
+                <div id="history-feed" class="space-y-3"></div>
+            </section>
+
+
+
+            <section id="view-automatizacion" class="hidden space-y-6">
+                <div class="manual-neon-shell rounded-3xl p-5 sm:p-7 space-y-6">
+                    <div class="border-b border-cyan-500/20 pb-4">
+                        <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                            <span>⚡</span> <span>Automatización de Entregas</span>
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Activa o apaga la aprobación automática. Cuando está encendida, las recargas verificadas se procesan y entregan solas sin intervención manual.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- INTERRUPTOR WEB -->
+                        <div class="manual-field-card manual-glow-cyan p-5 flex items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-lg">🌐</span>
+                                    <h3 class="text-sm font-black text-cyan-300">Auto-Aprobar Recargas Web</h3>
+                                </div>
+                                <p class="text-xs text-slate-400">Si un cliente paga en la web y la IA valida su comprobante, se envía la recarga al instante sin esperar aprobación.</p>
+                                <span id="badge-auto-web" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-400">APAGADO (Manual)</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggle-auto-web" onchange="saveAutomationSettings()" class="sr-only peer">
+                                <div class="w-14 h-8 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-cyan-500 shadow-inner"></div>
+                            </label>
+                        </div>
+
+                        <!-- INTERRUPTOR WHATSAPP -->
+                        <div class="manual-field-card manual-glow-emerald p-5 flex items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-lg">💬</span>
+                                    <h3 class="text-sm font-black text-emerald-300">Auto-Aprobar Recargas WhatsApp</h3>
+                                </div>
+                                <p class="text-xs text-slate-400">Cuando el cliente envíe su capture y su ID por WhatsApp y la IA lo apruebe, se recarga automáticamente.</p>
+                                <span id="badge-auto-ws" class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-800 text-slate-400">APAGADO (Manual)</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggle-auto-ws" onchange="saveAutomationSettings()" class="sr-only peer">
+                                <div class="w-14 h-8 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-emerald-500 shadow-inner"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+
+<section id="view-diseno" class="hidden space-y-6">
+    <!-- TARJETA 1: ENCABEZADO INDEPENDIENTE (Estilo Inventario NeonBit) -->
+    <div class="manual-neon-shell rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-pink-500/15 border border-pink-400/40 flex items-center justify-center text-2xl shrink-0">
+                🎨
+            </div>
+            <div>
+                <h2 class="text-lg sm:text-xl font-black text-white">Diseño y Banners de la Tienda</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Personaliza el fondo global y el carrusel de banners de index.html</p>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- TARJETA 3: BANNERS PROMOCIONALES (SEPARADA) -->
+<div class="manual-neon-shell rounded-3xl p-5 sm:p-6 space-y-4">
+    <div>
+        <h3 class="text-sm sm:text-base font-black text-cyan-300">
+            Fondo Global
+        </h3>
+        <p class="text-xs text-slate-400">
+            Elige una imagen, un color sólido o un degradado para toda la tienda.
+        </p>
+    </div>
+
+    <select id="diseno-fondo-tipo"
+            onchange="cambiarTipoFondo()"
+            class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white">
+        <option value="imagen">Imagen</option>
+        <option value="solido">Color sólido</option>
+        <option value="degradado">Degradado</option>
+    </select>
+
+    <div id="fondo-config-imagen"
+         class="manual-field-card manual-glow-cyan flex items-center gap-3">
+        <img id="diseno-fondo-preview"
+             src="bin/fondo3.png"
+             class="w-28 h-16 rounded-xl object-cover border border-cyan-400/50">
+
+        <input type="text"
+               id="diseno-fondo-url"
+               value="bin/fondo3.png"
+               oninput="actualizarPreviewFondo()"
+               class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white text-xs"
+               placeholder="bin/fondo3.png o https://...">
+    </div>
+
+    <div id="fondo-config-solido" class="manual-field-card hidden">
+        <label class="manual-field-label text-cyan-300">Color del fondo</label>
+        <input type="color" id="diseno-fondo-color"
+               value="#070b14"
+               oninput="actualizarPreviewFondo()"
+               class="w-full h-12 rounded-xl cursor-pointer">
+    </div>
+
+    <div id="fondo-config-degradado"
+         class="manual-field-card hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+            <label class="manual-field-label text-cyan-300">Color inicial</label>
+            <input type="color" id="diseno-gradiente-inicio"
+                   value="#070b14"
+                   oninput="actualizarPreviewFondo()"
+                   class="w-full h-12 rounded-xl cursor-pointer">
+        </div>
+
+        <div>
+            <label class="manual-field-label text-cyan-300">Color final</label>
+            <input type="color" id="diseno-gradiente-fin"
+                   value="#131b36"
+                   oninput="actualizarPreviewFondo()"
+                   class="w-full h-12 rounded-xl cursor-pointer">
+        </div>
+    </div>
+
+    <div class="flex justify-end">
+        <button type="button"
+                onclick="saveStoreAppearance()"
+                class="btn-neon-3d px-5 py-3 rounded-xl font-extrabold text-xs">
+            Guardar Cambios en la Tienda
+        </button>
+    </div>
+</div>
+
+
+
+        <!-- BANNERS PROMOCIONALES (cuadritos colapsables) -->
+        <div class="manual-neon-shell p-5 sm:p-6 rounded-3xl space-y-4">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-pink-300">Banners Promocionales</h2>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Toca un banner para editarlo</p>
+                </div>
+                <button type="button" onclick="addStoreBannerRow()" class="px-4 py-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/50 text-pink-200 font-extrabold text-xs transition shrink-0">
+                    + Agregar Banner
+                </button>
+            </div>
+            <div id="diseno-banners-list" class="bn-grid"></div>
+
+        <!-- CONTROLES DE TIEMPO Y EFECTO DE MOVIMIENTO (DEBAJO DEL BANNER) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="manual-field-card manual-glow-cyan space-y-1.5">
+                <label class="manual-field-label text-cyan-300"><span></span>Tiempo entre cada banner (segundos)</label>
+                <input type="number" id="diseno-banner-tiempo" min="1" max="60" step="1" value="5" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-bold text-xs" placeholder="Ej: 5">
+            </div>
+
+            <div class="manual-field-card manual-glow-purple space-y-1.5">
+                <label class="manual-field-label text-purple-300"><span></span>Efecto de movimiento</label>
+                <select id="diseno-banner-efecto" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-bold text-xs">
+                    <option value="fade">Desvanecer Suave (Fade)</option>
+                    <option value="slide">Deslizar Lateral (Slide)</option>
+                    <option value="zoom">Zoom Cinematográfico (Scale)</option>
+                    <option value="flip">Giro 3D Suave (Flip)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="flex justify-end">
+            <button type="button" onclick="saveStoreAppearance()" class="btn-neon-3d px-6 py-3 rounded-xl font-extrabold text-xs flex items-center gap-2">
+                <span>Guardar Cambios en la Tienda</span>
+            </button>
+        </div>
+        </div>
+</section>
+            
+
+            <!-- 8. EQUIPO Y PERMISOS -->
+            <section id="view-team" class="hidden space-y-5">
+                <form onsubmit="createWorker(event)" class="p-6 rounded-3xl space-y-5 shadow-xl" style="background: rgba(13, 18, 34, 0.94); border: 1.5px solid rgba(0, 229, 255, 0.3);">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">➕ Registrar Nuevo Worker</h3>
+                            <p class="text-xs text-slate-400">Activa únicamente los módulos que este trabajador podrá operar</p>
+                        </div>
+                        <button type="button" id="new-worker-photo-box" onclick="openWorkerPhotoModal(null)" title="Seleccionar Llave Visual"
+                            class="w-16 h-16 shrink-0 rounded-2xl border-2 border-dashed border-cyan-500/50 bg-slate-900/90 hover:border-cyan-400 hover:bg-cyan-500/10 flex items-center justify-center overflow-hidden transition group">
+                            <div class="relative text-cyan-400/80 group-hover:text-cyan-300">
+                                <i class="fa-regular fa-image text-xl"></i>
+                                <i class="fa-solid fa-plus text-[10px] absolute -top-1 -right-2 bg-slate-950 rounded-full px-0.5"></i>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-cyan-300 mb-1.5">👤 Nombre del Worker</label>
+                            <input type="text" id="worker-name" required readonly onfocus="this.removeAttribute('readonly');" autocomplete="off" placeholder="Ej. Carlos Pérez" class="w-full rounded-xl px-3.5 py-2.5 text-xs">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-cyan-300 mb-1.5">📧 Usuario o Correo</label>
+                            <input type="text" id="worker-email" required readonly onfocus="this.removeAttribute('readonly');" autocomplete="off" placeholder="Ej. carlos_ventas" class="w-full rounded-xl px-3.5 py-2.5 text-xs">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-cyan-300 mb-1.5">🔑 Contraseña</label>
+                            <input type="password" id="worker-pass" required readonly onfocus="this.removeAttribute('readonly');" autocomplete="new-password" placeholder="••••••••" class="w-full rounded-xl px-3.5 py-2.5 text-xs">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-cyan-300">❓ Pregunta de Seguridad 1</label>
+                            <input type="text" id="worker-q1" required autocomplete="off" value="¿Cuál es el nombre de tu primera mascota?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                            <input type="text" id="worker-a1" required autocomplete="off" placeholder="Respuesta 1..." class="w-full bg-slate-950 border border-cyan-500/40 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-cyan-300">❓ Pregunta de Seguridad 2</label>
+                            <input type="text" id="worker-q2" required autocomplete="off" value="¿En qué ciudad naciste?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                            <input type="text" id="worker-a2" required autocomplete="off" placeholder="Respuesta 2..." class="w-full bg-slate-950 border border-cyan-500/40 rounded-xl px-3 py-2 text-xs text-white">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <p class="text-xs font-bold text-slate-300">🔐 Matriz de Permisos del Trabajador:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-cyan-500/50 cursor-pointer transition">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-lg">💎</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Aprobar Recargas</p>
+                                        <p class="text-[10px] text-slate-400">Web, WS y envío API/Manual</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="perm-manage_recargas" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:bg-cyan-500 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-lg">🧾</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Punto de Venta (POS)</p>
+                                        <p class="text-[10px] text-slate-400">Cobrar tickets en caja</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="perm-manage_pos" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:bg-emerald-500 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-amber-500/50 cursor-pointer transition">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-lg">📦</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Editar Catálogo</p>
+                                        <p class="text-[10px] text-slate-400">Crear/borrar productos y stock</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="perm-manage_products" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:bg-amber-500 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-emerald-500/50 cursor-pointer transition">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-lg">🤖</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Operar WhatsBot</p>
+                                        <p class="text-[10px] text-slate-400">Ver líneas y mensajes WA</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="perm-use_whatsapp" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:bg-emerald-500 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-purple-500/50 cursor-pointer transition">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-lg">🧠</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Configurar IA</p>
+                                        <p class="text-[10px] text-slate-400">Editar prompt y ajustes</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="perm-configure_ai" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:bg-purple-500 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+
+                            <label class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/80 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-lg">👑</span>
+                                    <div>
+                                        <p class="text-xs font-bold text-white">Gestionar Equipo</p>
+                                        <p class="text-[10px] text-slate-400">Crear o suspender workers</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="perm-manage_team" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:bg-rose-500 relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="px-6 py-3 rounded-xl font-extrabold text-xs text-white shadow-lg transition" style="background: linear-gradient(90deg, #009af3, #ff0095);">
+                        ✨ Crear Worker con estos Permisos
+                    </button>
+                </form>
+
+                <div id="team-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- 9. AJUSTES & IA -->
+<section id="view-settings" class="hidden space-y-6">
+    <div class="manual-neon-shell rounded-3xl p-5 sm:p-7 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/20 pb-4">
+            <div>
+                <h2 class="text-lg sm:text-xl font-black text-white flex items-center gap-2">
+                    <span>⚙️</span> <span>Ajustes del Negocio, Pagos & Bot IA</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Configura los datos de Pago Móvil que enviará el bot, los precios automáticos y a qué mensajes responder.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- COLUMNA 1: DATOS DE PAGO MÓVIL & BINANCE -->
+            <div class="manual-field-card manual-glow-emerald space-y-4">
+                <h3 class="text-sm font-black text-emerald-300 flex items-center gap-2">
+                    <span>💳</span> <span>Datos Oficiales de Pago (Respuestas IA)</span>
+                </h3>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-slate-300 block">Banco (Pago Móvil)</label>
+                    <input type="text" id="set-pm-banco" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-bold text-xs" placeholder="Ej: 0102 - Banco de Venezuela">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-bold text-slate-300 block">Teléfono Pago Móvil</label>
+                        <input type="text" id="set-pm-telefono" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-bold text-xs" placeholder="Ej: 0412-1234567">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-bold text-slate-300 block">Cédula / RIF</label>
+                        <input type="text" id="set-pm-cedula" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-bold text-xs" placeholder="Ej: V-12345678">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-slate-300 block">Binance Pay ID / Correo (opcional)</label>
+                    <input type="text" id="set-binance-id" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-amber-300 font-bold text-xs" placeholder="Ej: 123456789">
+                </div>
+
+               <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-slate-300 block">Correo Ubi App / Zinli (opcional)</label>
+                    <input type="email" id="set-ubi-email" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-cyan-300 font-bold text-xs" placeholder="Ej: pagos@neonbitlatam.com">
+                </div>
+
+
+                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-[11px] text-emerald-200">
+                    💎 <strong>Precios automáticos:</strong> El bot toma en tiempo real los precios en Bolívares de todos los paquetes activos en <strong>Juegos</strong>.
+                </div>
+            </div>
+
+            <!-- COLUMNA 2: REGLAS E INSTRUCCIONES DEL BOT IA -->
+            <div class="manual-field-card manual-glow-cyan space-y-4">
+                <h3 class="text-sm font-black text-cyan-300 flex items-center gap-2">
+                    <span>🤖</span> <span>Comportamiento del Bot IA</span>
+                </h3>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-slate-300 block">Nombre del Negocio</label>
+                    <input type="text" id="set-business-name" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-white font-bold text-xs" placeholder="NeonBit">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-amber-300 block">🔑 Responder SOLO si el mensaje contiene (separadas por coma)</label>
+                    <input type="text" id="set-bot-keywords" class="manual-neon-input w-full rounded-xl px-3.5 py-2.5 text-amber-200 font-bold text-xs" placeholder="precio, diamantes, recarga, pago, movil, binance, cuanto, comprar">
+                    <p class="text-[10px] text-slate-400">Si lo dejas vacío, el bot responderá a todos los mensajes.</p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-slate-300 block">Instrucciones del Bot IA (WhatsApp)</label>
+                    <textarea id="set-ai-prompt" rows="4" class="manual-neon-input w-full rounded-xl p-3 text-white text-xs" style="height: auto !important;" placeholder="Eres el asistente de NeonBit. Envía los precios exactos y pide capture con el ID del jugador."></textarea>
+                </div>
+
+                <label class="flex items-center gap-2.5 cursor-pointer pt-1">
+                    <input type="checkbox" id="set-ai-enabled" class="w-4 h-4 accent-cyan-400 rounded">
+                    <span class="text-xs font-bold text-slate-200">Activar respuestas automáticas con IA en WhatsApp</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+            <button type="button" onclick="saveSettings()" class="btn-neon-3d px-6 py-3 rounded-xl font-extrabold text-xs flex items-center gap-2">
+                <span>💾</span> <span>Guardar Configuración Completa</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+            <!-- 10. PANEL SUPER ADMIN -->
+            <section id="view-superadmin" class="hidden space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-amber-400">👑 Panel Super Admin</h2>
+                        <p class="text-xs text-slate-400">Control maestro de tus credenciales y llaves visuales de acceso</p>
+                    </div>
+                </div>
+
+                <form onsubmit="saveAdminCredentials(event)" class="p-6 rounded-3xl space-y-5 shadow-xl" style="background: rgba(13, 18, 34, 0.94); border: 1.5px solid rgba(251, 191, 36, 0.35);">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="text-base font-extrabold text-white">🔐 Mis Credenciales de Acceso</h3>
+                            <p class="text-xs text-slate-400">Actualiza tu nombre visible, usuario/correo, contraseña y llave visual</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/15 border border-amber-500/40 text-amber-300">STAFF (ADMIN)</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-amber-300 mb-1.5">👤 Nombre Visible</label>
+                            <input type="text" id="admin-cred-name" required placeholder="Administrador Master" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-amber-300 mb-1.5">📧 Usuario o Correo</label>
+                            <input type="text" id="admin-cred-email" required placeholder="admin@neonbitlatam.com" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-amber-300 mb-1.5">🔑 Nueva Contraseña (opcional)</label>
+                            <input type="password" id="admin-cred-pass" placeholder="Dejar vacío para no cambiar" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-semibold text-amber-300 mb-2">🛡️ Tu Llave Visual Asignada:</label>
+                        <div id="admin-my-photo-selector" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3"></div>
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <button type="submit" class="px-6 py-3 rounded-xl font-extrabold text-xs text-slate-950 shadow-lg transition transform hover:scale-[1.01]" style="background: linear-gradient(90deg, #fbbf24, #f59e0b); box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);">
+                            Guardar Mis Credenciales
+                        </button>
+                    </div>
+                </form>
+
+                <div class="p-6 rounded-3xl space-y-5 shadow-xl" style="background: rgba(13, 18, 34, 0.94); border: 1.5px solid rgba(0, 229, 255, 0.3);">
+                    <div class="border-b border-slate-800 pb-3">
+                        <h3 class="text-base font-extrabold text-white">Llaves Visuales Disponibles en el Login</h3>
+                        <p class="text-xs text-slate-400">Agrega o elimina imágenes de verificación para ti y tus workers</p>
+                    </div>
+
+                    <form onsubmit="addSecurityPhoto(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <input type="text" id="sec-photo-label" required placeholder="Nombre (ej. Dragón Neón)" class="neon-input rounded-xl px-3.5 py-2.5 text-xs">
+                        <input type="url" id="sec-photo-url" required placeholder="Pega la URL de la imagen (https://...)" class="sm:col-span-2 neon-input rounded-xl px-3.5 py-2.5 text-xs">
+                        <button type="submit" class="py-2.5 px-4 rounded-xl font-extrabold text-xs text-white shadow-lg transition" style="background: linear-gradient(90deg, #009af3, #ff0095);">
+                            ➕ Agregar Foto
+                        </button>
+                    </form>
+
+                    <div id="admin-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL PRODUCTO -->
+    <div id="product-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl p-6 space-y-4 bg-slate-950 border border-cyan-500/40 shadow-2xl shadow-cyan-500/15">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-extrabold text-white text-base flex items-center gap-2">
+                    <i class="fa-solid fa-box-open text-cyan-400"></i> Guardar Producto
+                </h3>
+                <button type="button" onclick="closeProductModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+
+            <input type="hidden" id="prod-id">
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">Nombre del Producto</label>
+                <input type="text" id="prod-name" placeholder="Ej. Free Fire 110 Diamantes" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs text-white">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Código / SKU</label>
+                    <input type="text" id="prod-sku" placeholder="INDEX-110FF" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Categoría</label>
+                    <input type="text" id="prod-category" placeholder="Recargas Virtuales" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs text-white">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Precio ($ USD)</label>
+                    <input type="number" step="0.0001" id="prod-price" placeholder="0.00" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs text-emerald-400 font-bold">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-400 mb-1">Stock Disponible</label>
+                    <input type="number" id="prod-stock" placeholder="0" class="neon-input w-full rounded-xl px-3.5 py-2.5 text-xs text-white">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">Descripción para WhatsBot IA</label>
+                <textarea id="prod-desc" rows="2" placeholder="Detalles del paquete..." class="neon-input w-full rounded-xl p-3 text-xs text-white"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition">Cancelar</button>
+                <button type="button" onclick="saveProduct()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-extrabold shadow-lg shadow-cyan-500/25 transition">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE COMPROBANTE -->
+    <div id="receipt-modal" onclick="if(event.target===this)closeReceiptModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="neon-card w-full max-w-md rounded-2xl border border-cyan-500/40 p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h3 id="receipt-modal-title" class="text-sm font-bold text-cyan-400">🧾 Comprobante de Pago</h3>
+                <button type="button" onclick="closeReceiptModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-400 font-bold">✕</button>
+            </div>
+            <div class="bg-slate-950 rounded-xl overflow-hidden flex items-center justify-center max-h-[72vh]">
+                <img id="receipt-modal-img" src="" alt="Comprobante" class="max-h-[70vh] w-auto object-contain">
+            </div>
+            <button type="button" onclick="closeReceiptModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">Cerrar Vista</button>
+        </div>
+    </div>
+
+    <!-- MODAL RECIBO RECREADO (IDÉNTICO A VERIFICANDO.HTML CON ANIMACIONES) -->
+    <div id="recreated-receipt-modal" onclick="if(event.target===this)closeRecreatedReceiptModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div id="rec-status-card" onclick="event.stopPropagation()" class="rec-status-card estado-completada my-auto">
+            <button type="button" onclick="closeRecreatedReceiptModal()" aria-label="Cerrar" class="rec-close-btn">✕</button>
+
+            <!-- Radar / Spinner Animado -->
+            <div class="rec-loader-wrapper">
+                <div class="rec-ring-outer"></div>
+                <div class="rec-ring-inner"></div>
+                <div id="rec-loader-icon" class="rec-loader-icon">💎</div>
+            </div>
+
+            <h2 id="rec-receipt-title" class="rec-titulo titulo-completada">✅ ¡Recarga Enviada!</h2>
+            <p id="rec-receipt-subtitle" class="rec-subtitulo">
+                Tu pago fue verificado con éxito y los diamantes ya fueron enviados a tu cuenta.
+            </p>
+
+            <div id="rec-receipt-order-pill" class="rec-tiempo-badge badge-completada">
+                🎉 Orden #2 Completada
+            </div>
+
+            <!-- Pasos del Proceso -->
+            <div class="rec-pasos-box">
+                <div id="rec-paso-1" class="rec-paso completado">
+                    <div class="rec-punto"></div>
+                    <span>✅ Reporte de pago recibido</span>
+                </div>
+                <div id="rec-paso-2" class="rec-paso completado">
+                    <div class="rec-punto"></div>
+                    <span>🔄 Verificando pago en el banco...</span>
+                </div>
+                <div id="rec-paso-3" class="rec-paso completado">
+                    <div class="rec-punto"></div>
+                    <span>💎 Acreditando recarga a tu cuenta</span>
+                </div>
+            </div>
+
+            <!-- Cajas Internas con Borde Neón Plano -->
+            <div class="rec-detalle-orden">
+                <div class="rec-slot-neon rec-slot-amber">
+                    <span class="rec-slot-label">🧾 Referencia</span>
+                    <span id="rec-receipt-ref" class="rec-slot-val rec-val-amber">#00000000 (Pago Móvil)</span>
+                </div>
+
+                <div class="rec-slot-neon rec-slot-emerald">
+                    <span class="rec-slot-label">👤 Jugador</span>
+                    <span id="rec-receipt-player" class="rec-slot-val rec-val-emerald">Jugador (000000000)</span>
+                </div>
+
+                <div class="rec-slot-neon rec-slot-cyan">
+                    <span class="rec-slot-label">💎 Entrega / Detalle</span>
+                    <span id="rec-receipt-diamonds" class="rec-slot-val rec-val-cyan">110 Diamantes</span>
+                </div>
+
+                <div id="rec-slot-fecha" class="rec-slot-neon rec-slot-fecha">
+                    <span class="rec-slot-label">📅 Fecha</span>
+                    <span id="rec-esp-fecha" class="rec-slot-val rec-val-fecha">—</span>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeRecreatedReceiptModal()" class="rec-btn-inicio">
+                ← 🗿 Volver a la tienda
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE RECHAZO DE ORDEN -->
+    <div id="reject-modal" onclick="if(event.target===this)closeRejectModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl" style="background: rgba(13, 18, 34, 0.96); border: 1.5px solid rgba(255, 59, 107, 0.5); box-shadow: 0 0 30px rgba(255, 59, 107, 0.2);">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 id="reject-modal-title" class="text-base font-extrabold" style="color: #ff6b8b;">❌ Rechazar Orden</h3>
+                <button type="button" onclick="closeRejectModal()" class="w-8 h-8 rounded-xl bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 font-bold">✕</button>
+            </div>
+
+            <input type="hidden" id="reject-order-id">
+
+            <div class="space-y-2">
+                <p class="text-xs text-slate-400">Motivos rápidos (toca para elegir):</p>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="setRejectReason('Pago no recibido en cuenta')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-rose-500 text-[11px] text-slate-300">Pago no recibido</button>
+                    <button type="button" onclick="setRejectReason('Monto transferido incompleto')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-rose-500 text-[11px] text-slate-300">Monto incompleto</button>
+                    <button type="button" onclick="setRejectReason('Comprobante ilegible o adulterado')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-rose-500 text-[11px] text-slate-300">Capture ilegible</button>
+                    <button type="button" onclick="setRejectReason('Referencia ya utilizada')" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-rose-500 text-[11px] text-slate-300">Ref. duplicada</button>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-rose-300 mb-1.5">Detalle del motivo para el cliente:</label>
+                <textarea id="reject-reason-input" rows="3" placeholder="Escribe el motivo del rechazo..." class="neon-input w-full rounded-xl p-3 text-xs"></textarea>
+            </div>
+
+            <div class="flex gap-2.5 pt-1">
+                <button type="button" onclick="closeRejectModal()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">Cancelar</button>
+                <button type="button" onclick="confirmarRechazoModal()" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-lg" style="background: linear-gradient(90deg, #ff3b6b, #ff0055); box-shadow: 0 0 18px rgba(255, 59, 107, 0.35);">Confirmar Rechazo</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="worker-photo-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+        <div class="neon-card w-full max-w-md rounded-2xl p-6 space-y-4 border border-cyan-500/30 bg-slate-950">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 id="worker-photo-modal-title" class="font-bold text-white text-sm">🛡️ Seleccionar Llave Visual</h3>
+                <button type="button" onclick="closeWorkerPhotoModal()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div id="worker-photo-modal-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3 max-h-72 overflow-y-auto p-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Preguntas de Seguridad del Worker -->
+    <div id="worker-questions-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl p-6 space-y-4 bg-slate-950 border border-cyan-500/40 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="font-extrabold text-white text-sm">🔑 Cambiar Preguntas de Seguridad</h3>
+                <button type="button" onclick="closeWorkerQuestionsModal()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <input type="hidden" id="edit-q-worker-id">
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-cyan-300">Pregunta 1</label>
+                <input type="text" id="edit-worker-q1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <input type="text" id="edit-worker-a1" placeholder="Nueva respuesta 1" class="w-full bg-slate-900 border border-cyan-500/40 rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+            <div class="space-y-2">
+                <label class="block text-xs font-bold text-cyan-300">Pregunta 2</label>
+                <input type="text" id="edit-worker-q2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                <input type="text" id="edit-worker-a2" placeholder="Nueva respuesta 2" class="w-full bg-slate-900 border border-cyan-500/40 rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeWorkerQuestionsModal()" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-300">Cancelar</button>
+                <button type="button" onclick="saveWorkerQuestions()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación NeonBit (Eliminar Worker) -->
+    <div id="panel-confirm-modal" class="panel-modal-overlay hidden">
+        <div class="panel-modal-box">
+            <div class="panel-modal-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+            </div>
+            <h3 class="panel-modal-title">Eliminar Trabajador</h3>
+            <p id="panel-confirm-msg" class="panel-modal-msg">¿Seguro que deseas eliminar permanentemente a este trabajador?</p>
+            <div class="panel-confirm-actions">
+                <button type="button" onclick="cerrarConfirmModal()" class="panel-btn-cancel">Cancelar</button>
+                <button type="button" id="btn-confirm-delete" class="panel-btn-danger">Sí, Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmación Neón (genérico) -->
+    <div id="nb-confirm-modal" class="nb-confirm-overlay hidden">
+        <div class="nb-confirm-box">
+            <div class="nb-confirm-icon">🗑️</div>
+            <h3 id="nb-confirm-title" class="nb-confirm-title">Confirmar</h3>
+            <p id="nb-confirm-msg" class="nb-confirm-msg"></p>
+            <div class="nb-confirm-actions">
+                <button type="button" id="nb-confirm-ok" class="nb-btn-grad">Sí, Eliminar</button>
+                <button type="button" id="nb-confirm-cancel" class="nb-btn-ghost">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/panel.js"></script>
+</body>
+</html>

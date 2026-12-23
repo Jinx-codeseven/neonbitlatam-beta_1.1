@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeonBit — Realizar Pago</title>
+        <link rel="preconnect" href="https://googleapis.com">
+        <link rel="preconnect" href="https://gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="pago.css?v=2">
+</head>
+<body>
+    <div class="pago-container">
+        <div class="header">
+            <h1>NEONBIT PAY</h1>
+            <p>Realiza la transferencia a los siguientes datos</p>
+        </div>
+
+        <!-- Cajas Internas Planas de Colores (Igual a Verificando) -->
+        <div class="resumen-orden">
+            <div class="slot-neon slot-sky">
+                <span class="slot-label">🎮 Juego</span>
+                <span id="pago-juego" class="slot-val">—</span>
+            </div>
+
+            <div class="slot-neon slot-emerald">
+                <span class="slot-label">👤 Jugador</span>
+                <span id="pago-jugador" class="slot-val val-emerald">—</span>
+            </div>
+
+            <div class="slot-neon slot-cyan">
+                <span class="slot-label">💎 Paquete</span>
+                <span id="pago-paquete" class="slot-val">—</span>
+            </div>
+
+            <div class="slot-neon slot-amber">
+                <span class="slot-label">💰 Total a Pagar</span>
+                <span id="pago-total" class="slot-val val-amber">—</span>
+            </div>
+        </div>
+
+<div class="nb-pay-tabs">
+  <button type="button" id="tabPagoMovil" class="nb-pay-tab active-pm" onclick="seleccionarMetodoPago('pagomovil')">
+    📲 Pago Móvil
+  </button>
+  <button type="button" id="tabBinance" class="nb-pay-tab" onclick="seleccionarMetodoPago('binance')">
+    🟡 Binance Pay
+  </button>
+</div>
+
+<div id="cardDatosPago" class="nb-pay-card">
+  <!-- Contenido Pago Móvil -->
+  <div id="panelPagoMovil">
+    <div class="nb-pay-header">
+      <span style="font-weight:700; color:#f8fafc; font-size:0.95rem;">Datos Bancarios</span>
+      <span class="nb-pay-badge">Pago Inmediato</span>
+    </div>
+
+    <div class="nb-data-row">
+      <span class="nb-data-label">🏛️ Banco</span>
+      <div class="nb-data-right banco-pc">
+        <span class="nb-data-val">Venezolano de Crédito (0104)</span>
+        <button type="button" class="nb-mini-copy" onclick="copiarCampo('0104', this)">Copiar</button>
+      </div>
+      <div class="nb-data-right banco-cel">
+        <span class="nb-data-val">Venezo. de Crédito (0104)</span>
+        <button type="button" class="nb-mini-copy" onclick="copiarCampo('0104', this)">Copiar</button>
+      </div>
+    </div>
+
+    <div class="nb-data-row">
+      <span class="nb-data-label">📱 Teléfono</span>
+      <div class="nb-data-right">
+        <span class="nb-data-val">0424-6553002</span>
+        <button type="button" class="nb-mini-copy" onclick="copiarCampo('04246553002', this)">Copiar</button>
+      </div>
+    </div>
+
+    <div class="nb-data-row">
+      <span class="nb-data-label">🪪 Cédula</span>
+      <div class="nb-data-right">
+        <span class="nb-data-val">V-33.472.546</span>
+        <button type="button" class="nb-mini-copy" onclick="copiarCampo('33472546', this)">Copiar</button>
+      </div>
+    </div>
+
+    <button type="button" class="nb-copy-all-btn" onclick="copiarTodoPagoMovil(this)">Copiar los datos de Pago</button>
+  </div>
+
+  <!-- Contenido Binance Pay -->
+  <div id="panelBinance" style="display:none;">
+    <div class="nb-pay-header">
+      <span style="font-weight:700; color:#f8fafc; font-size:0.95rem;">Binance Pay / USDT</span>
+      <span class="nb-pay-badge">0% Comisión</span>
+    </div>
+
+    <div class="nb-data-row">
+      <span class="nb-data-label">🆔 Binance ID</span>
+      <div class="nb-data-right">
+        <span class="nb-data-val" id="valBinanceId">TU_BINANCE_ID</span>
+        <button type="button" class="nb-mini-copy" onclick="copiarCampo(document.getElementById('valBinanceId').innerText, this)">Copiar</button>
+      </div>
+    </div>
+
+    <button type="button" class="nb-copy-all-btn" onclick="copiarCampo(document.getElementById('valBinanceId').innerText, this)">
+      📋 Copiar ID de Binance Pay
+    </button>
+  </div>
+</div>
+
+        <!-- Botones Inferiores -->
+        <div class="bottombuttons">
+            <a href="buy.html" onclick="volverABuy(event)" class="btn-volver">← 🗿 Volver</a>
+            <button type="button" class="btn-ya-pague" onclick="abrirModalConfirmacion()">Ya pagué →</button>
+        </div>
+
+
+    </div> <!-- Cierre de .pago-container -->
+
+    <!-- Modal fuera de .pago-container para oscurecer toda la pantalla -->
+    <div id="modal-confirmar" class="pago-modal-overlay" onclick="cerrarModalConfirmacion()">
+        <div class="pago-modal-box" onclick="event.stopPropagation()">
+            <div class="pago-modal-icon">⚡</div>
+            <h3 class="pago-modal-title">¿Ya realizaste el pago?</h3>
+            <p class="pago-modal-msg">Asegúrate de tener el capture.</p>
+            <div class="pago-modal-actions">
+                <button type="button" class="btn-volver" onclick="cerrarModalConfirmacion()">Aún no</button>
+                <button type="button" class="btn-ya-pague" onclick="irAFormularioReporte()">Sí, reportar →</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="nb-modal.js"></script>
+    <script src="pago.js"></script>
+</body>
+</html>

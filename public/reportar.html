@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeonBit — Reportar Comprobante</title>
+    <link rel="stylesheet" href="reportar.css?v=2">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    </head>
+
+<body>
+    <div class="report-container">
+        <div class="header">
+            <h1>REPORTAR PAGO</h1>
+            <p>Ingresa los datos exactos de tu pago</p>
+        </div>
+
+        <div class="formulario-pago">
+            <form id="form-reporte" onsubmit="procesarReporte(event)">
+
+                <!-- BLOQUE DE SUBIDA DE CAPTURE ESTILO NEONBIT -->
+                <div class="upload-section">
+                    <div class="upload-header">
+                        <span class="upload-label">📸 Capture del comprobante</span>
+                        <span class="badge-requerido">Requerido</span>
+                    </div>
+
+                    <div class="upload-dropzone" id="dropzone-capture" onclick="document.getElementById('input-capture').click()">
+                        <input type="file" id="input-capture" accept="image/png, image/jpeg, image/webp" hidden>
+
+                        <!-- Vista por defecto (antes de subir foto) -->
+                        <div id="upload-placeholder" class="upload-placeholder">
+                            <!-- Mini ilustración CSS/SVG del recibo entrando en el bolsillo -->
+                            <!-- <div class="receipt-illustration">
+                                    <div class="mini-receipt">
+                                    <div class="receipt-status">✓ Pago exitoso</div>
+                                    <div class="receipt-amount" id="preview-monto-ticket">Bs. 1.500,00</div>
+                                    <div class="receipt-lines"><span></span><span></span></div>
+                                </div>
+                                <div class="receipt-pocket"></div>
+                                <div class="upload-icon-badge">🖼️+</div>
+                            </div> -->
+
+                            <h3 class="upload-title">Sube la foto del comprobante</h3>
+                            <p class="upload-subtitle">✨ La IA leerá los datos por ti</p>
+
+                            <button type="button" class="btn-subir-foto">
+                                📤 Subir capture
+                            </button>
+                            <!-- <span class="upload-formats">JPG, PNG o WEBP</span> -->
+                        </div>
+
+                        <!-- Vista previa estilo Archivo Adjunto Neon -->
+                        <div id="upload-preview" class="upload-preview" style="display: none;">
+                            <div class="file-card-neon" onclick="event.stopPropagation()">
+                                <div class="file-thumb-box" onclick="abrirModalCapture()" title="Toca para ampliar">
+                                    <img id="img-capture-preview" src="" alt="Comprobante">
+                                    <span class="thumb-zoom">🔍</span>
+                                </div>
+
+                                <div class="file-meta">
+                                    <span class="file-badge-ok">✅ Cargado</span>
+                                    <span id="nombre-archivo-capture" class="file-ai-text">✨ Datos extraídos por IA</span>
+                                </div>
+
+                                <div class="file-actions">
+                                    <button type="button" class="icon-btn-cyan" onclick="abrirModalCapture()" title="Ver capture completo">
+                                        👁️
+                                    </button>
+                                    <button type="button" class="icon-btn-pink" onclick="document.getElementById('input-capture').click()" title="Cambiar foto">
+                                        🔄
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                
+
+
+
+                <div class="formulary">
+                    <div class="form-grupo">
+                        <div class="form-grupo-mail">
+                            <div class="form-grupo-mail-in">
+                                <label for="correo-electronico">📧 Correo para notificación</label>
+                                <span class="fgm-in-etc">Opcional</span>
+                            </div>
+                            <input type="email" id="mail-emisor" maxlength="30" inputmode="email" placeholder="colocatugmail@gmail.com">
+                        </div>
+                    </div>
+                    
+                    <div class="form-grupo">
+                        <div class="slot-ref-auto">
+                            <div class="slot-ref-izq">
+                                <span class="slot-ref-titulo">Referencia</span>
+                                <span class="slot-ref-sub">La coloca la IA</span>
+                            </div>
+                            <span id="referencia-pago" class="slot-ref-valor">Esperando capture...</span>
+                        </div>
+                    </div>
+                
+                </div>
+
+                
+                <div class="bottombuttons">
+                    <a href="pago.html" class="btn-volver">← 🗿 Atrás</a>
+                    <button id="btn-enviar-comprobante" type="submit" class="btn-enviar">Recargar ⚡</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+<div id="capture-viewer-modal" class="neon-alert-overlay" onclick="cerrarModalCapture()">
+    <div class="capture-viewer-box" onclick="event.stopPropagation()">
+        <div class="capture-viewer-header">
+            <span>Comprobante Adjunto</span>
+            <button type="button" onclick="cerrarModalCapture()">✕</button>
+        </div>
+        <img id="capture-viewer-img" src="" alt="Capture completo">
+    </div>
+</div>
+
+
+
+<div id="neon-alert-modal" class="neon-alert-overlay">
+    <div class="neon-alert-box">
+        <div id="neon-alert-icon" class="neon-alert-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </div>
+        <h3 id="neon-alert-title" class="neon-alert-title">Reporte no procesado</h3>
+        <p id="neon-alert-msg" class="neon-alert-msg">Mensaje de detalle</p>
+        <button type="button" onclick="cerrarAlertaNeon()" class="neon-alert-btn">ENTENDIDO</button>
+    </div>
+</div>
+
+
+
+<div id="modal-falta-capture" class="neon-alert-overlay" onclick="cerrarModalFaltaCapture()">
+    <div class="neon-alert-box" onclick="event.stopPropagation()">
+        <div class="neon-alert-icon cap-icon-pink">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+        </div>
+        <h3 class="neon-alert-title">Falta el Capture</h3>
+        <p class="neon-alert-msg">Sube el capture para validar tu pago.</p>
+        <button type="button" onclick="seleccionarCaptureDesdeModal()" class="neon-alert-btn">
+            SUBIR CAPTURE
+        </button>
+    </div>
+</div>
+
+
+<script src="nb-modal.js"></script>
+<script src="reportar.js?v=5"></script>
+</body>
+</html>

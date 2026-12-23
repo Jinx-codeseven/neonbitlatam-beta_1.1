@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang='es'>
+
+
+    <head>
+        <meta charset='utf-8'>
+        <meta name='viewport' content='width=device-width, initial-scale=1'>
+        
+        <!-- 📌 CONEXIÓN REAL CORREGIDA PARA LAS FUENTES DE GOOGLE FONTS -->
+        <link rel="preconnect" href="https://googleapis.com">
+        <link rel="preconnect" href="https://gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+        <link rel="shortcut icon" href="bin/pageicon.ico" type="image/x-icon">
+        <link rel='stylesheet' href='style.css'>
+        <style>
+            .banner-dots { display: none; gap: 7px; justify-content: center; margin-top: 14px; position: relative; z-index: 5; }
+            .banner-dot { width: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.25); border: none; padding: 0; cursor: pointer; transition: all .3s ease; }
+            .banner-dot:hover { background: rgba(255,255,255,.55); }
+            .banner-dot.active { width: 24px; background: #00b4ff; box-shadow: 0 0 10px rgba(0,180,255,.65); }
+
+            .nb-footer { margin-top: 96px; border-top: 1px solid rgba(0,180,255,.15); background: rgba(4,7,14,.95); }
+            .nb-footer-inner { max-width: 1200px; margin: 0 auto; padding: 44px 24px 0; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 36px; }
+            .nb-footer-brand .nametext { font-size: 1.6rem; margin-bottom: 12px; display: inline-block; }
+            .nb-footer-brand p { font-size: .85rem; color: #94a3b8; line-height: 1.7; max-width: 280px; }
+            .nb-footer-social { display: flex; gap: 10px; margin-top: 18px; }
+            .nb-footer-social a { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; color: #cbd5e1; transition: all .25s; }
+            .nb-footer-social a:hover { border-color: rgba(0,180,255,.5); color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
+            .nb-footer-col h4 { font-size: .72rem; letter-spacing: .12em; color: #e2e8f0; margin-bottom: 16px; font-weight: 700; }
+            .nb-footer-col a { display: block; font-size: .84rem; color: #94a3b8; margin-bottom: 12px; transition: color .2s; }
+            .nb-footer-col a:hover { color: #00b4ff; }
+            .nb-footer-bar { max-width: 1200px; margin: 36px auto 0; padding: 20px 24px; border-top: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+            .nb-secure-badge { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 10px 16px; }
+            .nb-secure-icon { width: 34px; height: 34px; border-radius: 10px; background: rgba(0,180,255,.12); display: flex; align-items: center; justify-content: center; color: #00b4ff; flex-shrink: 0; }
+            .nb-secure-badge strong { display: block; font-size: .8rem; color: #f1f5f9; }
+            .nb-secure-badge span { font-size: .7rem; color: #94a3b8; }
+            .nb-footer-pay { display: flex; align-items: center; gap: 10px; font-size: .68rem; letter-spacing: .1em; color: #94a3b8; font-weight: 700; }
+            .nb-pay-chip { display: flex; align-items: center; gap: 7px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 99px; padding: 7px 14px; font-size: .74rem; color: #e2e8f0; font-weight: 600; letter-spacing: 0; }
+            .nb-pay-dot { width: 7px; height: 7px; border-radius: 99px; background: #fbbf24; }
+            .nb-pay-dot.pm { background: #22c55e; }
+            .nb-footer-copy { max-width: 1200px; margin: 0 auto; padding: 16px 24px 22px; text-align: center; font-size: .72rem; color: #64748b; }
+            .nb-pay-chips { display: flex; align-items: center; gap: 10px; }
+            @media (max-width: 860px) {
+                .nb-footer-inner { grid-template-columns: 1fr; text-align: center; gap: 34px; }
+                .nb-footer-brand p { margin: 0 auto; }
+                .nb-footer-social { justify-content: center; }
+                .nb-footer-bar { flex-direction: column; }
+                .nb-footer-pay { flex-direction: column; gap: 12px; }
+            }
+
+            .nb-nav-links { display: none; gap: 28px; align-items: center; }
+            .nb-nav-links a { font-size: .88rem; font-weight: 700; color: #cbd5e1; text-decoration: none; transition: color .2s; letter-spacing: .02em; }
+            .nb-nav-links a:hover { color: #00b4ff; }
+            .nb-nav-links a.active { color: #00b4ff; text-shadow: 0 0 12px rgba(0,180,255,.5); }
+            @media (min-width: 861px) {
+                .nb-nav-links { display: flex; }
+                .barraContenido { display: none !important; }
+            }
+
+            .nb-menu-btn { display: none; flex-direction: column; gap: 5px; align-items: center; justify-content: center; width: 38px; height: 38px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; cursor: pointer; padding: 0; }
+            .nb-menu-btn span { display: block; width: 18px; height: 2px; border-radius: 2px; background: #e2e8f0; transition: all .3s ease; }
+            .nb-menu-btn.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+            .nb-menu-btn.open span:nth-child(2) { opacity: 0; }
+            .nb-menu-btn.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+            .nb-mobile-menu { display: none; position: absolute; top: calc(100% + 8px); left: 14px; z-index: 1200; flex-direction: column; min-width: 210px; background: rgba(6,9,19,.97); border: 1px solid rgba(0,180,255,.3); border-radius: 14px; padding: 8px; box-shadow: 0 16px 38px rgba(0,0,0,.65); }
+            .nb-mobile-menu.open { display: flex; }
+            .nb-mobile-menu a { padding: 11px 14px; border-radius: 10px; color: #cbd5e1; font-size: .9rem; font-weight: 700; transition: all .2s; }
+            .nb-mobile-menu a:hover { background: rgba(0,154,243,.1); color: #00b4ff; }
+            .nb-mobile-menu a.active { background: rgba(0,154,243,.16); color: #00b4ff; }
+
+            .nb-header-actions { display: flex; align-items: center; gap: 10px; }
+            .nb-lupa-btn { width: 34px; height: 34px; border-radius: 10px; background: rgba(15,20,34,.9); border: 1px solid rgba(0,180,255,.3); color: #cbd5e1; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s; flex-shrink: 0; }
+            .nb-lupa-btn:hover, .nb-lupa-btn.active { color: #00b4ff; border-color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
+            .nb-lupa-btn:hover, .nb-ver-mas:hover { transform: translateY(-2px); }
+            .nb-lupa-btn:active, .nb-ver-mas:active { transform: scale(.94); }
+            .nb-lupa-btn.active { animation: nbLupaPulse 2s ease-in-out infinite; }
+            @keyframes nbLupaPulse {
+                0%, 100% { box-shadow: 0 0 8px rgba(0,180,255,.3); }
+                50% { box-shadow: 0 0 18px rgba(0,180,255,.6); }
+            }
+            .nb-ver-mas { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; background: rgba(15,20,34,.9); border: 1px solid rgba(0,180,255,.3); border-radius: 10px; color: #38bdf8; font-size: .8rem; font-weight: 800; cursor: pointer; letter-spacing: .03em; white-space: nowrap; transition: all .2s; flex-shrink: 0; }
+            .nb-ver-mas:hover { color: #00b4ff; border-color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
+            .nb-buscador-oculto { display: none; }
+            #input-buscador-home.nb-buscador-visible { display: block; flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; }
+
+            .solo-pc, .solo-cel { display: inline-flex; align-items: center; gap: 8px; }
+            @media (max-width: 768px) {
+                .solo-pc { display: none !important; }
+            }
+            @media (min-width: 769px) {
+                .solo-cel { display: none !important; }
+            }
+            @media (max-width: 768px) {
+                .nav-bar { position: relative; }
+                .nb-menu-btn { display: flex; }
+                .bar-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+                .barraContenido { display: none !important; }
+                .seccion-header-juegos { flex-direction: row !important; align-items: center !important; justify-content: space-between !important; }
+                .nb-header-actions { flex-shrink: 0; }
+            }
+        </style>
+        <title>NeonBit</title>
+    </head>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function aplicarAparienciaTienda() {
+
+    try {
+        const res = await fetch('/api/tienda/apariencia');
+        const data = await res.json();
+        if (!data.ok || !data.apariencia) return;
+
+const {
+    fondo_tipo,
+    fondo_url,
+    fondo_color,
+    gradiente_inicio,
+    gradiente_fin,
+    banner_tiempo,
+    banner_efecto,
+    banners
+} = data.apariencia;
+
+        const segundos = Math.max(1, Number(banner_tiempo) || 5);
+const efecto = String(banner_efecto || 'slide');
+
+
+const tipoFondo = fondo_tipo || 'imagen';
+
+document.body.style.backgroundColor = '';
+document.body.style.backgroundImage = 'none';
+
+if (tipoFondo === 'solido') {
+    document.body.style.backgroundColor = fondo_color || '#070b14';
+} else if (tipoFondo === 'degradado') {
+    document.body.style.backgroundImage =
+        'linear-gradient(135deg, ' +
+        (gradiente_inicio || '#070b14') + ', ' +
+        (gradiente_fin || '#131b36') + ')';
+} else {
+    document.body.style.backgroundImage =
+        'radial-gradient(circle at 15% 10%, rgba(0,154,243,.14), transparent 35%), ' +
+        'radial-gradient(circle at 85% 20%, rgba(181,33,224,.14), transparent 40%), ' +
+        'url("' + (fondo_url || 'bin/fondo3.png') + '")';
+
+    document.body.style.backgroundAttachment = 'fixed';
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'center';
+}
+
+
+
+const track = document.getElementById('banner-track');
+const btnPrev = document.getElementById('banner-prev');
+const btnNext = document.getElementById('banner-next');
+
+const listaBanners = Array.isArray(banners) && banners.length
+    ? banners
+    : [{
+        fondo: 'bin/naruto2.png',
+        logo: '',
+        etiqueta: '',
+        enlace: ''
+    }];
+
+if (track) {
+    let indice = 0;
+    let bloqueado = false;
+
+    function crearBanner(b) {
+        return `
+            <div class="banner-slide" data-link="${b.enlace || ''}">
+                <img
+                    class="banner-image"
+                    src="${b.fondo || 'bin/naruto2.png'}"
+                    alt="Banner NeonBit"
+                    onerror="this.src='bin/naruto2.png'"
+                >
+                ${
+                    b.logo && b.logo.trim()
+                        ? `<img class="banner-logo" src="${b.logo}" alt="">`
+                        : ''
+                }
+                ${
+                    b.etiqueta && b.etiqueta.trim()
+                        ? `<h3 class="banner-label">${b.etiqueta}</h3>`
+                        : ''
+                }
+            </div>
+        `;
+    }
+
+    track.innerHTML =
+        listaBanners.map(crearBanner).join('') +
+        crearBanner(listaBanners[0]);
+
+    const slides = Array.from(track.children);
+    const total = listaBanners.length;
+
+    const dotsBox = document.getElementById('banner-dots');
+    let dots = [];
+
+    function actualizarDots() {
+        dots.forEach(function(d, i) {
+            d.classList.toggle('active', i === indice);
+        });
+    }
+
+    if (dotsBox && total > 1) {
+        dotsBox.style.display = 'flex';
+        dotsBox.innerHTML = listaBanners.map(function(_, i) {
+            return '<button type="button" class="banner-dot" data-i="' + i + '" aria-label="Banner ' + (i + 1) + '"></button>';
+        }).join('');
+        dots = Array.from(dotsBox.children);
+        dots.forEach(function(d) {
+            d.addEventListener('click', function(event) {
+                event.stopPropagation();
+                const destino = Number(d.dataset.i);
+                if (bloqueado || destino === indice) return;
+                const anchoBanner = track.parentElement.clientWidth;
+                bloqueado = true;
+                indice = destino;
+                track.style.transition = 'transform 0.45s ease-in-out';
+                track.style.transform = 'translate3d(-' + (indice * anchoBanner) + 'px, 0, 0)';
+                setTimeout(function() { bloqueado = false; }, 470);
+                actualizarDots();
+            });
+        });
+    }
+
+    actualizarDots();
+
+    function ajustarAnchoBanners() {
+    const anchoBanner = track.parentElement.clientWidth;
+
+    Array.from(track.children).forEach(slide => {
+        slide.style.width = `${anchoBanner}px`;
+        slide.style.minWidth = `${anchoBanner}px`;
+    });
+
+    track.style.transform =
+        `translate3d(-${indice * anchoBanner}px, 0, 0)`;
+}
+
+ajustarAnchoBanners();
+
+function moverSiguiente() {
+    if (bloqueado || total <= 1) return;
+
+    bloqueado = true;
+    indice++;
+    actualizarDots();
+
+    const anchoBanner = track.parentElement.clientWidth;
+
+    track.style.transition = 'transform 0.45s ease-in-out';
+    track.style.transform =
+        `translate3d(-${indice * anchoBanner}px, 0, 0)`;
+
+    setTimeout(() => {
+        if (indice >= total) {
+            track.style.transition = 'none';
+            indice = 0;
+            track.style.transform = 'translate3d(0, 0, 0)';
+            actualizarDots();
+        }
+
+        bloqueado = false;
+    }, 470);
+}
+
+
+    btnNext?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        moverSiguiente();
+    });
+
+    // También avanza hacia adelante, no retrocede
+    btnPrev?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        moverSiguiente();
+    });
+
+    slides.forEach(slide => {
+        slide.addEventListener('click', () => {
+            const enlace = slide.dataset.link;
+            if (enlace) window.location.href = enlace;
+        });
+    });
+
+    if (total > 1) {
+        setInterval(moverSiguiente, segundos * 1000);
+    }
+
+window.addEventListener('resize', () => {
+    track.style.transition = 'none';
+    ajustarAnchoBanners();
+});
+
+}
+
+} catch (error) {
+    console.error('Error cargando la apariencia de la tienda:', error);
+}
+});
+</script>
+
+
+
+
+<body>
+    <nav class="nav-bar">
+        <button class="nb-menu-btn" id="nb-menu-btn" type="button" aria-label="Menu">
+            <span></span><span></span><span></span>
+        </button>
+
+        <div class="nb-mobile-menu" id="nb-mobile-menu">
+            <a href="#juegos" data-cat="juegos" class="active" onclick="filtrarCategoria('juegos', this, event)">Juegos</a>
+            <a href="#giftcard" data-cat="giftcard" onclick="filtrarCategoria('giftcard', this, event)">Giftcard</a>
+            <a href="#apps" data-cat="apps" onclick="filtrarCategoria('apps', this, event)">Apps</a>
+            <a href="#suscripciones" data-cat="suscripciones" onclick="filtrarCategoria('suscripciones', this, event)">Gitcards</a>
+            <a href="#programas" data-cat="programas" onclick="filtrarCategoria('programas', this, event)">Programas</a>
+        </div>
+
+        <div class="bar-name">
+            <a href="index.html">
+                <h2 class="nametext">NEON<span class="nametext2">BIT</span></h2>
+            </a>
+        </div>
+
+        <div class="nb-nav-links" id="nb-nav-links">
+            <a href="#juegos" data-cat="juegos" class="active" onclick="filtrarCategoria('juegos', this, event)">Juegos</a>
+            <a href="#giftcard" data-cat="giftcard" onclick="filtrarCategoria('giftcard', this, event)">Giftcard</a>
+            <a href="#apps" data-cat="apps" onclick="filtrarCategoria('apps', this, event)">Apps</a>
+            <a href="#suscripciones" data-cat="suscripciones" onclick="filtrarCategoria('suscripciones', this, event)">Gitcards</a>
+            <a href="#programas" data-cat="programas" onclick="filtrarCategoria('programas', this, event)">Programas</a>
+        </div>
+
+        <div class="nav-status-badge">
+            <span class="solo-pc"><span class="nav-status-dot"></span> Recargas 24/7</span>
+            <span class="solo-cel"><span class="nav-status-dot"></span> 24/7</span>
+        </div>
+    </nav>
+
+    <div class="contenedor-padre">
+        <div class="parte-izquierda">
+
+            <!-- BANNER HERO -->
+<!-- BANNER HERO -->
+<div class="imagetitle">
+    <div id="banner-track" class="banner-track"></div>
+
+    <button id="banner-prev" class="banner-arrow banner-prev" type="button">‹</button>
+    <button id="banner-next" class="banner-arrow banner-next" type="button">›</button>
+</div>
+
+<div class="banner-dots" id="banner-dots"></div>
+
+
+
+
+            <!-- CATEGORÍAS -->
+            <div class="barraContenido">
+                <a href="#juegos" class="barraContenido-items-a active" onclick="filtrarCategoria('juegos', this, event)">
+                    <img src="bin/Recargas_Iconos-menu_120p.webp" alt="Juegos">
+                    <h2 class="barraContenido-itemstext">Juegos</h2>
+                </a>
+
+                <a href="#giftcard" class="barraContenido-items-a" onclick="filtrarCategoria('giftcard', this, event)">
+                    <img src="bin/Giftcard_Iconos-menu_120p.webp" alt="Giftcard">
+                    <h2 class="barraContenido-itemstext">Giftcard</h2>
+                </a>
+
+                <a href="#apps" class="barraContenido-items-a" onclick="filtrarCategoria('apps', this, event)">
+                    <img src="bin/Apps_Iconos-menu_120p.webp" alt="Apps">
+                    <h2 class="barraContenido-itemstext">Apps</h2>
+                </a>
+
+                <a href="#suscripciones" class="barraContenido-items-a" onclick="filtrarCategoria('suscripciones', this, event)">
+                    <img src="bin/suscripciones_Iconos_120p.webp" alt="Suscripciones">
+                    <h2 class="barraContenido-itemstext">Gitcards</h2>
+                </a>
+
+                <a href="#programas" class="barraContenido-items-a programas-menu" onclick="filtrarCategoria('programas', this, event)">
+                    <img src="bin/programas_Iconos-menu_120p.webp" alt="Programas">
+                    <h2 class="barraContenido-itemstext">Programas</h2>
+                </a>
+            </div>
+
+            <!-- ENCABEZADO + BUSCADOR -->
+            <div class="seccion-header-juegos">
+                <div class="seccion-titulo-badge" id="titulo-categoria">Recargas Directas</div>
+                <input type="text" id="input-buscador-home" class="buscador-juegos-input nb-buscador-oculto" placeholder="Buscar..." onkeyup="filtrarJuegosHome(this.value)">
+                <div class="nb-header-actions">
+                    <button type="button" class="nb-lupa-btn" id="nb-lupa-btn" aria-label="Buscar">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                    </button>
+                    <button type="button" class="nb-ver-mas" id="nb-ver-mas">Ver m&aacute;s</button>
+                </div>
+            </div>
+
+            <!-- AVISO CATEGORÍA PRÓXIMAMENTE -->
+            <div id="aviso-proximamente" style="display:none; text-align:center; padding:45px 20px; background:rgba(12,16,28,0.85); border:1px solid rgba(0,180,255,0.3); border-radius:16px; max-width:1000px; margin:0 auto;">
+                <p style="font-size:1.1rem; font-weight:700; color:#38bdf8; margin-bottom:6px;">🚀 Sección en actualización</p>
+                <p style="font-size:0.88rem; color:#94a3b8;">Pronto habilitaremos recargas automáticas para esta categoría.</p>
+            </div>
+
+            <!-- CUADRÍCULA DE JUEGOS -->
+            <div class="juegospopulares" id="grid-juegos">
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=freefire">
+                        <img class="juegospopulares-1" src="bin/freefiregoogleplay10-2026.webp" alt="Free Fire">
+                    </a>
+                    <a href="buy.html?juego=freefire" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Free Fire</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=bloodstrike">
+                        <img class="juegospopulares-1" src="bin/bloodstrikegoogleplay10-2026.png" alt="Blood Strike">
+                    </a>
+                    <a href="buy.html?juego=bloodstrike" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Blood Strike</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=pubg">
+                        <img class="juegospopulares-1" src="bin/pubgmobilelogo.png" alt="PUBG Mobile">
+                    </a>
+                    <a href="buy.html?juego=pubg" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">PUBG Mobile</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=arenabreakout">
+                        <img class="juegospopulares-1" src="bin/arenabreakoutlogo.png" alt="Arena Breakout">
+                    </a>
+                    <a href="buy.html?juego=arenabreakout" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Arena Breakout</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos giftcard">
+                    <a href="buy.html?juego=roblox">
+                        <img class="juegospopulares-1" src="bin/roblox.jpg" alt="Roblox">
+                    </a>
+                    <a href="buy.html?juego=roblox" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Roblox</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=mobilelegends">
+                        <img class="juegospopulares-1" src="bin/mobilelegendslogo.png" alt="Mobile Legends">
+                    </a>
+                    <a href="buy.html?juego=mobilelegends" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Mobile Legends</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=honorofkings">
+                        <img class="juegospopulares-1" src="bin/honorofkingslogo.png" alt="Honor of Kings">
+                    </a>
+                    <a href="buy.html?juego=honorofkings" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Honor of Kings</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos giftcard">
+                    <a href="buy.html?juego=fortnite">
+                        <img class="juegospopulares-1" src="bin/fortnitelogo.png" alt="Fortnite">
+                    </a>
+                    <a href="buy.html?juego=fortnite" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Fortnite</h2>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+        let categoriaActualHome = 'juegos';
+        let verTodoHome = false;
+
+        function restablecerVerMas() {
+            verTodoHome = false;
+            const vmb = document.getElementById('nb-ver-mas');
+            if (vmb) vmb.textContent = 'Ver m\u00e1s';
+        }
+
+        function escapeHtmlHome(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function cargarJuegosTiendaHome() {
+            const grid = document.getElementById('grid-juegos');
+            if (!grid) return;
+
+            try {
+                const res = await fetch('/api/tienda/juegos', { cache: 'no-store' });
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.juegos) && data.juegos.length > 0) {
+                    grid.innerHTML = data.juegos.map(j => {
+                        const slug = encodeURIComponent(j.slug || j.nombre.toLowerCase().replace(/\s+/g, ''));
+                        const cat = escapeHtmlHome(j.categoria || 'juegos');
+                        const logo = escapeHtmlHome(j.logo);
+                        const nombre = escapeHtmlHome(j.nombre);
+                        return (
+                            '<div class="juegopopular" data-cat="' + cat + '">' +
+                                '<a href="buy.html?juego=' + slug + '">' +
+                                    '<img class="juegospopulares-1" src="' + logo + '" alt="' + nombre + '">' +
+                                '</a>' +
+                                '<a href="buy.html?juego=' + slug + '" style="aspect-ratio:auto;">' +
+                                    '<h2 class="juegospopulares-text">' + nombre + '</h2>' +
+                                '</a>' +
+                            '</div>'
+                        );
+                    }).join('');
+                }
+            } catch (e) {
+                console.warn('Usando catálogo estático de respaldo:', e);
+            }
+
+            filtrarCategoria(categoriaActualHome, document.querySelector('.barraContenido-items-a.active'));
+        }
+
+        function filtrarJuegosHome(texto) {
+            const q = texto.toLowerCase().trim();
+            document.getElementById('aviso-proximamente').style.display = 'none';
+            document.getElementById('grid-juegos').style.display = 'grid';
+            document.querySelectorAll('.juegopopular').forEach(card => {
+                const nombre = card.innerText.toLowerCase();
+                card.style.display = nombre.includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        function filtrarCategoria(cat, el, e) {
+            if (e) e.preventDefault();
+            categoriaActualHome = cat;
+            restablecerVerMas();
+            document.querySelectorAll('.barraContenido-items-a').forEach(btn => btn.classList.remove('active'));
+            if (el) el.classList.add('active');
+            document.querySelectorAll('.nb-nav-links a, .nb-mobile-menu a').forEach(a => {
+                a.classList.toggle('active', a.getAttribute('data-cat') === cat);
+            });
+            const nbMobileMenu = document.getElementById('nb-mobile-menu');
+            const nbMenuBtn = document.getElementById('nb-menu-btn');
+            if (nbMobileMenu) nbMobileMenu.classList.remove('open');
+            if (nbMenuBtn) nbMenuBtn.classList.remove('open');
+            document.getElementById('input-buscador-home').value = '';
+
+            const titulos = {
+                juegos: 'Catálogo',
+                giftcard: 'Tarjetas de Regalo & Pines',
+                apps: 'Aplicaciones',
+                suscripciones: 'Suscripciones',
+                programas: 'Programas & Licencias'
+            };
+            document.getElementById('titulo-categoria').textContent = titulos[cat] || 'Catálogo';
+
+            const cards = document.querySelectorAll('.juegopopular');
+            let visibles = 0;
+            cards.forEach(card => {
+                const cats = (card.getAttribute('data-cat') || '').split(' ');
+                if (cats.includes(cat)) {
+                    card.style.display = 'flex';
+                    visibles++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            document.getElementById('grid-juegos').style.display = visibles > 0 ? 'grid' : 'none';
+            document.getElementById('aviso-proximamente').style.display = visibles > 0 ? 'none' : 'block';
+        }
+
+        const nbLupaBtn = document.getElementById('nb-lupa-btn');
+        const nbBuscador = document.getElementById('input-buscador-home');
+        if (nbLupaBtn && nbBuscador) {
+            nbLupaBtn.addEventListener('click', function() {
+                const visible = nbBuscador.classList.toggle('nb-buscador-visible');
+                nbBuscador.classList.toggle('nb-buscador-oculto', !visible);
+                nbLupaBtn.classList.toggle('active', visible);
+                if (visible) nbBuscador.focus();
+            });
+        }
+
+        const nbVerMasBtn = document.getElementById('nb-ver-mas');
+        if (nbVerMasBtn) {
+            nbVerMasBtn.addEventListener('click', function() {
+                verTodoHome = !verTodoHome;
+                nbVerMasBtn.textContent = verTodoHome ? 'Ver menos' : 'Ver m\u00e1s';
+                if (verTodoHome) {
+                    document.querySelectorAll('.juegopopular').forEach(card => { card.style.display = 'flex'; });
+                    document.getElementById('grid-juegos').style.display = 'grid';
+                    document.getElementById('aviso-proximamente').style.display = 'none';
+                    document.getElementById('titulo-categoria').textContent = 'Todo el Cat\u00e1logo';
+                    if (nbBuscador) {
+                        nbBuscador.value = '';
+                        nbBuscador.classList.remove('nb-buscador-visible');
+                        nbBuscador.classList.add('nb-buscador-oculto');
+                        if (nbLupaBtn) nbLupaBtn.classList.remove('active');
+                    }
+                } else {
+                    const activo = document.querySelector('.nb-nav-links a.active, .nb-mobile-menu a.active, .barraContenido-items-a.active');
+                    filtrarCategoria(categoriaActualHome, activo);
+                }
+            });
+        }
+
+        const nbMenuBtn = document.getElementById('nb-menu-btn');
+        const nbMobileMenu = document.getElementById('nb-mobile-menu');
+        if (nbMenuBtn && nbMobileMenu) {
+            nbMenuBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                nbMenuBtn.classList.toggle('open');
+                nbMobileMenu.classList.toggle('open');
+            });
+            document.addEventListener('click', function(e) {
+                if (!nbMobileMenu.contains(e.target) && !nbMenuBtn.contains(e.target)) {
+                    nbMobileMenu.classList.remove('open');
+                    nbMenuBtn.classList.remove('open');
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', cargarJuegosTiendaHome);
+    </script>
+
+<footer class="nb-footer">
+    <div class="nb-footer-inner">
+        <div class="nb-footer-brand">
+            <h2 class="nametext">NEON<span class="nametext2">BIT</span></h2>
+            <p>Tu tienda de recargas gamer. Entregas al instante y el mejor precio garantizado en toda Latinoam&eacute;rica.</p>
+            <div class="nb-footer-social">
+                <a href="#" aria-label="Instagram">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+                </a>
+                <a href="#" aria-label="Facebook">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                </a>
+                <a href="#" aria-label="Telegram">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+                </a>
+            </div>
+        </div>
+
+        <div class="nb-footer-col">
+            <h4>AYUDA</h4>
+            <a href="#">&iquest;C&oacute;mo comprar?</a>
+            <a href="#">Programa Resellers</a>
+            <a href="#">Contactar Agente</a>
+            <a href="#">Preguntas Frecuentes</a>
+        </div>
+
+        <div class="nb-footer-col">
+            <h4>CATEGOR&Iacute;AS</h4>
+            <a href="index.html#juegos">Todo el Cat&aacute;logo</a>
+            <a href="index.html#juegos">Juegos de Recarga</a>
+            <a href="index.html#giftcard">Gift Cards</a>
+            <a href="index.html#programas">Otros Servicios</a>
+        </div>
+
+        <div class="nb-footer-col">
+            <h4>SOPORTE Y LEGAL</h4>
+            <a href="#">T&eacute;rminos y Condiciones</a>
+            <a href="#">Pol&iacute;tica de Privacidad</a>
+            <a href="#">Pol&iacute;ticas de Reembolso</a>
+        </div>
+    </div>
+
+    <div class="nb-footer-bar">
+        <div class="nb-secure-badge">
+            <div class="nb-secure-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
+            <div>
+                <strong>Compra 100% Segura</strong>
+                <span>Encriptaci&oacute;n SSL de grado bancario</span>
+            </div>
+        </div>
+
+        <div class="nb-footer-pay">
+            ACEPTAMOS:
+            <span class="nb-pay-chips">
+                <span class="nb-pay-chip"><span class="nb-pay-dot"></span>Binance Pay</span>
+                <span class="nb-pay-chip"><span class="nb-pay-dot pm"></span>Pago M&oacute;vil</span>
+            </span>
+        </div>
+    </div>
+
+    <div class="nb-footer-copy">&copy; 2026 NeonBit. Todos los derechos reservados.</div>
+</footer>
+</body>
+</html>
