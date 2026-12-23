@@ -3274,3 +3274,88 @@ button[onclick*="addStoreBannerRow"]:hover {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
 }
+
+/* ==========================================
+   VIDA: CATÁLOGO DE JUEGOS ANIMADO
+   ========================================== */
+#juegos-catalogo-grid > .manual-field-card {
+    position: relative;
+    overflow: hidden;
+    animation: catCardIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+#juegos-catalogo-grid > .manual-field-card:nth-child(1) { animation-delay: 0.02s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(2) { animation-delay: 0.06s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(3) { animation-delay: 0.10s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(4) { animation-delay: 0.14s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(5) { animation-delay: 0.18s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(6) { animation-delay: 0.22s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(7) { animation-delay: 0.26s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(8) { animation-delay: 0.30s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(9) { animation-delay: 0.34s; }
+#juegos-catalogo-grid > .manual-field-card:nth-child(n+10) { animation-delay: 0.38s; }
+
+@keyframes catCardIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#juegos-catalogo-grid > .manual-field-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(34, 211, 238, 0.55) !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 26px rgba(34, 211, 238, 0.18) !important;
+}
+
+/* Destello que barre la tarjeta al pasar el mouse */
+#juegos-catalogo-grid > .manual-field-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -80%;
+    width: 55%;
+    height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(34, 211, 238, 0.09), transparent);
+    transform: skewX(-18deg);
+    transition: left 0.65s ease;
+    pointer-events: none;
+    z-index: 1;
+}
+
+#juegos-catalogo-grid > .manual-field-card:hover::before {
+    left: 135%;
+}
+
+/* Logo del juego: latido de neón suave */
+#juegos-catalogo-grid .manual-field-card img.rounded-2xl {
+    animation: gameLogoPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes gameLogoPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(34, 211, 238, 0); }
+    50%      { box-shadow: 0 0 16px rgba(34, 211, 238, 0.45); }
+}
+
+/* Paquetes: reaccionan con su propio color al hover */
+#juegos-catalogo-grid .pkg-neon-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+#juegos-catalogo-grid .pkg-neon-card:hover {
+    transform: translateX(4px) scale(1.015);
+    filter: brightness(1.12);
+    box-shadow: 0 0 14px rgba(var(--pkg-rgb, 34, 211, 238), 0.35) !important;
+}
+
+/* Botones Editar / Eliminar: pop al hover */
+#juegos-catalogo-grid .manual-field-card button {
+    transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+#juegos-catalogo-grid .manual-field-card button:hover {
+    transform: translateY(-1px) scale(1.06);
+}
+
+#juegos-catalogo-grid .manual-field-card button:active {
+    transform: scale(0.97);
+}
