@@ -3691,3 +3691,34 @@ button[onclick*="addStoreBannerRow"]:hover {
     color: #f9a8d4;
     margin-bottom: 4px;
 }
+
+/* ==========================================
+   BANNER EXPANDIDO: miniatura compacta
+   ========================================== */
+#diseno-banners-list .banner-item-row.open .bn-card-mini,
+.bn-card.open .bn-card-mini {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.6rem 0.75rem;
+}
+
+.bn-card.open .bn-mini-fondo {
+    width: 110px !important;
+    height: 60px !important;
+    aspect-ratio: auto !important;
+    border-radius: 0.6rem;
+    border: 1px solid rgba(236, 72, 153, 0.3);
+    flex-shrink: 0;
+}
+
+.bn-card.open .bn-mini-info {
+    padding: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+.bn-card.open .bn-mini-caret {
+    position: static;
+    margin-right: 0.4rem;
+}
