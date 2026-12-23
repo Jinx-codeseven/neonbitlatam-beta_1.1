@@ -291,7 +291,7 @@ a {
 /* ================= GRID JUEGOS POPULARES ================= */
 .juegospopulares {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 14px;
     margin: 0 auto;
     padding: 0;
@@ -362,7 +362,7 @@ a {
 /* ================= RESPONSIVE ================= */
 @media (max-width: 1024px) {
     .juegospopulares {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .imagetitledust > .logo-freefireimg {
         height: 115px;
@@ -382,8 +382,8 @@ a {
     }
     .nav-status-badge {
         font-size: 10px;
-        padding: 5px 10px; */
-    /* }
+        padding: 5px 10px;
+    }
     .imagetitledust {
         height: 140px;
         border-radius: 14px;
@@ -392,8 +392,7 @@ a {
         height: 95px;
         left: 10px;
     }
-    /* .imagetitledust > .imagetitledusttext {
-        left: 155px; */
+    /* .imagetitledust > .imagetitledusttext { left: 155px; } */
 
     .barraContenido {
         gap: 6px;
@@ -426,8 +425,6 @@ a {
     .juegospopular h2 {
         font-size: 12px;
         padding: 9px 6px;
-    }
-
     }
 }
 
