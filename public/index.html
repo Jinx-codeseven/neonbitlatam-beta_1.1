@@ -55,6 +55,24 @@
                 .nb-nav-links { display: flex; }
                 .barraContenido { display: none !important; }
             }
+
+            .nb-menu-btn { display: none; flex-direction: column; gap: 5px; align-items: center; justify-content: center; width: 38px; height: 38px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; cursor: pointer; padding: 0; }
+            .nb-menu-btn span { display: block; width: 18px; height: 2px; border-radius: 2px; background: #e2e8f0; transition: all .3s ease; }
+            .nb-menu-btn.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+            .nb-menu-btn.open span:nth-child(2) { opacity: 0; }
+            .nb-menu-btn.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+            .nb-mobile-menu { display: none; position: absolute; top: calc(100% + 8px); left: 14px; z-index: 1200; flex-direction: column; min-width: 210px; background: rgba(6,9,19,.97); border: 1px solid rgba(0,180,255,.3); border-radius: 14px; padding: 8px; box-shadow: 0 16px 38px rgba(0,0,0,.65); }
+            .nb-mobile-menu.open { display: flex; }
+            .nb-mobile-menu a { padding: 11px 14px; border-radius: 10px; color: #cbd5e1; font-size: .9rem; font-weight: 700; transition: all .2s; }
+            .nb-mobile-menu a:hover { background: rgba(0,154,243,.1); color: #00b4ff; }
+            .nb-mobile-menu a.active { background: rgba(0,154,243,.16); color: #00b4ff; }
+            @media (max-width: 768px) {
+                .nav-bar { display: grid; grid-template-columns: 1fr auto 1fr; }
+                .nb-menu-btn { display: flex; justify-self: start; }
+                .bar-name { grid-column: 2; justify-self: center; }
+                .nav-status-badge { grid-column: 3; justify-self: end; }
+                .barraContenido { display: none !important; }
+            }
         </style>
         <title>NeonBit</title>
     </head>
@@ -267,6 +285,18 @@ window.addEventListener('resize', () => {
 
 <body>
     <nav class="nav-bar">
+        <button class="nb-menu-btn" id="nb-menu-btn" type="button" aria-label="Menu">
+            <span></span><span></span><span></span>
+        </button>
+
+        <div class="nb-mobile-menu" id="nb-mobile-menu">
+            <a href="#juegos" data-cat="juegos" class="active" onclick="filtrarCategoria('juegos', this, event)">Juegos</a>
+            <a href="#giftcard" data-cat="giftcard" onclick="filtrarCategoria('giftcard', this, event)">Giftcard</a>
+            <a href="#apps" data-cat="apps" onclick="filtrarCategoria('apps', this, event)">Apps</a>
+            <a href="#suscripciones" data-cat="suscripciones" onclick="filtrarCategoria('suscripciones', this, event)">Gitcards</a>
+            <a href="#programas" data-cat="programas" onclick="filtrarCategoria('programas', this, event)">Programas</a>
+        </div>
+
         <div class="bar-name">
             <a href="index.html">
                 <h2 class="nametext">NEON<span class="nametext2">BIT</span></h2>
@@ -479,9 +509,13 @@ window.addEventListener('resize', () => {
             categoriaActualHome = cat;
             document.querySelectorAll('.barraContenido-items-a').forEach(btn => btn.classList.remove('active'));
             if (el) el.classList.add('active');
-            document.querySelectorAll('.nb-nav-links a').forEach(a => {
+            document.querySelectorAll('.nb-nav-links a, .nb-mobile-menu a').forEach(a => {
                 a.classList.toggle('active', a.getAttribute('data-cat') === cat);
             });
+            const nbMobileMenu = document.getElementById('nb-mobile-menu');
+            const nbMenuBtn = document.getElementById('nb-menu-btn');
+            if (nbMobileMenu) nbMobileMenu.classList.remove('open');
+            if (nbMenuBtn) nbMenuBtn.classList.remove('open');
             document.getElementById('input-buscador-home').value = '';
 
             const titulos = {
@@ -507,6 +541,22 @@ window.addEventListener('resize', () => {
 
             document.getElementById('grid-juegos').style.display = visibles > 0 ? 'grid' : 'none';
             document.getElementById('aviso-proximamente').style.display = visibles > 0 ? 'none' : 'block';
+        }
+
+        const nbMenuBtn = document.getElementById('nb-menu-btn');
+        const nbMobileMenu = document.getElementById('nb-mobile-menu');
+        if (nbMenuBtn && nbMobileMenu) {
+            nbMenuBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                nbMenuBtn.classList.toggle('open');
+                nbMobileMenu.classList.toggle('open');
+            });
+            document.addEventListener('click', function(e) {
+                if (!nbMobileMenu.contains(e.target) && !nbMenuBtn.contains(e.target)) {
+                    nbMobileMenu.classList.remove('open');
+                    nbMenuBtn.classList.remove('open');
+                }
+            });
         }
 
         document.addEventListener('DOMContentLoaded', cargarJuegosTiendaHome);
