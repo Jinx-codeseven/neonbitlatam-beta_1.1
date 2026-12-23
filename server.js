@@ -12,19 +12,9 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { execSync } = require('child_process');
-const pino = require('pino');
-const QRCode = require('qrcode');
 const puppeteer = require('puppeteer-extra');
 const StealthPlugin = require('puppeteer-extra-plugin-stealth');
 puppeteer.use(StealthPlugin());
-
-const {
-  default: makeWASocket,
-  useMultiFileAuthState,
-  DisconnectReason,
-  fetchLatestBaileysVersion,
-  downloadMediaMessage
-} = require('@whiskeysockets/baileys');
 
 // ==========================================
 // 1. CONFIGURACIÓN INICIAL Y SEGURIDAD
@@ -38,6 +28,9 @@ const io = new Server(server, {
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'NEONBIT_ULTRA_SECRET_KEY_2026_CHANGE_ME';
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
+const MISTRAL_API_KEY = (process.env.MISTRAL_API_KEY || '').trim();
+const MISTRAL_CHAT_MODEL = (process.env.MISTRAL_CHAT_MODEL || 'mistral-small-latest').trim();
+const MISTRAL_VISION_MODEL = (process.env.MISTRAL_VISION_MODEL || 'pixtral-12b-2409').trim();
 const FREEFIRE_DIRECT_ID = (process.env.FREEFIRE_DIRECT_ID || 'e7d8be5d-de17-4731-a3a0-9c6554c5ca78').trim();
 
 const DATA_DIR = process.env.DATA_DIR || __dirname;
@@ -635,10 +628,10 @@ function consultarPasesViaTablet(playerId) {
 }
 
 // ==========================================
-// 5. MOTOR IA GEMINI (PARA RESPUESTAS WHATSAPP)
+// 5. MOTOR IA MISTRAL (CON GEMINI DE RESPALDO)
 // ==========================================
 async function generateAIResponse(ownerId, incomingText, senderName, remoteJid) {
-  if (!GEMINI_API_KEY) return null;
+  if (!MISTRAL_API_KEY && !GEMINI_API_KEY) return null;
   try {
     const owner = await dbGet("SELECT business_name, ai_prompt, ai_enabled FROM users WHERE id = ?", [ownerId]);
     if (!owner || !owner.ai_enabled) return null;
@@ -668,20 +661,6 @@ async function generateAIResponse(ownerId, incomingText, senderName, remoteJid) 
       '- Ubi App (en Bolívares): Correo ' + (cfg.ubi_email || 'No configurado') + '\n' +
       '- Binance Pay: ' + (cfg.binance_id || 'No configurado');
 
-    let historialTexto = '';
-    if (remoteJid) {
-      const ultimos = await dbAll(
-        "SELECT direction, body FROM messages_log WHERE owner_id = ? AND remote_jid = ? ORDER BY id DESC LIMIT 10",
-        [ownerId, remoteJid]
-      );
-      if (ultimos && ultimos.length) {
-        historialTexto = '\nMEMORIA DE LOS ÚLTIMOS 10 MENSAJES CON ESTE CLIENTE:\n' +
-          ultimos.reverse().map(function(m) {
-            return (m.direction === 'in' ? 'Cliente: ' : 'Asesor NeonBit: ') + m.body;
-          }).join('\n') + '\n';
-      }
-    }
-
     let perfilTexto = '';
     if (remoteJid) {
       const pCli = await dbGet("SELECT last_player_id, last_game FROM wa_client_profiles WHERE remote_jid = ?", [remoteJid]);
@@ -692,20 +671,90 @@ async function generateAIResponse(ownerId, incomingText, senderName, remoteJid) 
       }
     }
 
+    let historialTexto = '';
+    if (remoteJid) {
+      const ultimos = await dbAll(
+        "SELECT direction, body FROM messages_log WHERE owner_id = ? AND remote_jid = ? AND created_at >= datetime('now', '-20 minutes') ORDER BY id DESC LIMIT 10",
+        [ownerId, remoteJid]
+      );
+      if (ultimos && ultimos.length) {
+        historialTexto = '\nMEMORIA DE LOS ÚLTIMOS MENSAJES DE ESTA CONVERSACIÓN (si pasó más de 20 minutos en silencio, esta conversación se considera nueva):\n' +
+          ultimos.reverse().map(function(m) {
+            return (m.direction === 'in' ? 'Cliente: ' : 'Asesor NeonBit: ') + m.body;
+          }).join('\n') + '\n';
+      }
+    }
+
+    let estadoOrdenTexto = 'El cliente no tiene ninguna orden registrada.';
+    if (remoteJid) {
+      const cleanPhoneOrd = remoteJid.split('@')[0];
+      const ultimaOrden = await dbGet(
+        "SELECT id, paquete, referencia, estado FROM store_orders WHERE origen = 'WhatsApp' AND notas LIKE ? ORDER BY id DESC LIMIT 1",
+        ['%' + cleanPhoneOrd + '%']
+      );
+      if (ultimaOrden) {
+        estadoOrdenTexto = 'Orden #' + ultimaOrden.id + ' (' + ultimaOrden.paquete + ', ref. ' + ultimaOrden.referencia + '), estado actual: ' + ultimaOrden.estado + '.';
+      }
+    }
+
+    const reglasBase =
+      'IDENTIDAD Y TRATO:\n' +
+      '1. IDENTIDAD: Habla siempre como un asesor humano del equipo de ' + (owner.business_name || 'NeonBit') + '. NUNCA digas que eres un bot, IA, agente ni asistente virtual, y no te presentes ni hables de ti mismo. Si preguntan directamente "¿eres un robot o una IA?", no confirmes ni niegues con insistencia: responde breve y con naturalidad desviando el tema a lo que el cliente necesita, y no retomes el tema si preguntan de nuevo.\n' +
+      '2. TRATO: Trata al cliente de "amigo" con naturalidad (ej: "Claro que sí, amigo"). Escribe mensajes cortos como una persona real chateando, máximo un emoji por mensaje. Siempre afectuoso y respetuoso, aunque el cliente moleste.\n' +
+      '3. NUNCA ESCRIBAS PRIMERO: solo respondes mensajes que recibiste. Nada de despedidas automáticas, recordatorios ni mensajes que el cliente no pidió. Nunca despidas al cliente antes de que concrete la compra, e incluso después de confirmar su recarga mantente atento por si dice "gracias" o pide algo más.\n\n' +
+      'CATÁLOGO Y VENTA:\n' +
+      '4. PRECIOS: Solo puedes cotizar productos y precios de la lista PRECIOS OFICIALES de arriba. NUNCA inventes precios ni cantidades. Si un producto no está en la lista, dices que en este momento no tienes ese dato a la mano y que lo vas a confirmar.\n' +
+      '5. SIN DESCUENTOS: Nunca ofrezcas descuentos, rebajas ni precios especiales que no estén en la lista. Si el cliente insiste, responde con cariño que el precio publicado es lo mínimo que puedes ofrecer.\n' +
+      '6. SIN "NO HAY STOCK": Nunca digas que no hay stock, que se agotó ni que no hay disponible. Si preguntan si hay, responde que sí, que con gusto tomas el pedido, salvo que la lista indique lo contrario para ese producto.\n' +
+      '7. NÚMEROS REDONDEADOS EN DIAMANTES/MONEDAS: Si el cliente dice cifras redondeadas (ej: "la de 100" por 110, "la de 300" por 341, "la de 500" por 572, "la de 1000" por 1166, "la de 2000" por 2180/2398), identifica el paquete equivalente del catálogo y dale su precio exacto sin decir "de esa no hay".\n' +
+      '8. MONTOS REDONDEADOS EN BOLÍVARES: Si pide por precio aproximado (ej: "la de 14000 bs"), busca el paquete cuyo precio en Bolívares sea el más cercano (ej: Bs. 14.100,00), confírmale cuál es y dale el monto exacto.\n' +
+      '9. BANCO: No prometas tiempos ni horarios del banco ni de la transferencia. Solo reporta lo que el sistema te dice.\n\n' +
+      'COBROS Y COMPROBANTES:\n' +
+      '10. Cuando el cliente quiera pagar, dale los DATOS OFICIALES DE PAGO de arriba y pídele una foto o captura del comprobante.\n' +
+      '11. Si ESTADO_ORDEN muestra una orden en estado "pendiente", el pago YA FUE REGISTRADO y está en revisión: no vuelvas a pedir comprobante ni transferencia; solo di que está en proceso y que en cuanto confirme le avisas de inmediato.\n' +
+      '12. Si ESTADO_ORDEN muestra "completada", el pago YA ESTÁ CONFIRMADO: nunca digas que falta por pagar. Agradece, confírmale que su recarga fue recibida/procesada o pregúntale si desea algo más.\n' +
+      '13. Si en los últimos mensajes aparece "✅ ¡Pago verificado por el equipo de NeonBit!", el cliente YA PAGÓ: aplica la regla 11 o 12 según el estado de la orden.\n' +
+      '14. NUNCA digas que un pago está confirmado o listo si el estado de la orden no es "completada".\n\n' +
+      'MEMORIA:\n' +
+      '15. Usa la ficha registrada y los últimos mensajes para recordar su juego e ID guardado. Si la conversación tuvo más de 20 minutos de silencio, atiende con naturalidad sin mencionar ningún corte.\n';
+
     const systemInstruction =
-      (owner.ai_prompt || 'Eres parte del equipo oficial de ' + owner.business_name + '.') + '\n\n' +
+      (owner.ai_prompt || 'Eres parte del equipo oficial de ' + (owner.business_name || 'NeonBit') + '.') + '\n\n' +
       'CATÁLOGO Y PRECIOS OFICIALES DE LA TIENDA:\n' + (listaPrecios || 'Consulta nuestros paquetes.') + '\n' +
       datosPago + '\n' +
       perfilTexto +
       historialTexto + '\n' +
-      'REGLAS INTELIGENTES DE COMPRENSIÓN Y SEGUIMIENTO:\n' +
-      '1. IDENTIDAD: Habla siempre como un asesor humano del equipo de NeonBit. NUNCA digas que eres un bot, IA o asistente virtual.\n' +
-      '2. NÚMEROS REDONDEADOS EN DIAMANTES/MONEDAS: Si el cliente dice cifras redondeadas (ej: "la de 100" por 110, "la de 300" por 341, "la de 500" por 572, "la de 1000" por 1166, "la de 2000" por 2180/2398), identifica el paquete equivalente del catálogo y dale su precio exacto sin decir "de esa no hay".\n' +
-      '3. MONTOS REDONDEADOS EN BOLÍVARES: Si pide por precio aproximado (ej: "la de 14000 bs"), busca el paquete cuyo precio en Bolívares sea el más cercano (ej: Bs. 14.100,00), confírmale cuál es y dale el monto exacto.\n' +
-      '4. MEMORIA DE JUEGO E ID: Usa la ficha registrada y los últimos 10 mensajes para recordar su juego e ID guardado.\n' +
-      '5. NO CORTES LA CONVERSACIÓN: Nunca despidas al cliente antes de que concrete la compra, e incluso después de confirmar su recarga mantente atento por si dice "gracias" o pide algo más.\n' +
-      '6. NO PIDAS EL PAGO SI YA LO ENVIÓ: Si en los últimos 10 mensajes aparece "✅ ¡Pago verificado por el equipo de NeonBit!", el cliente YA PAGÓ. No vuelvas a pedirle comprobante ni transferencia; solo agradécele, confírmale que su recarga ya fue recibida/procesada o pregúntale si desea algo más.\n' +
+      'ESTADO_ORDEN (última orden WhatsApp del cliente):\n' + estadoOrdenTexto + '\n\n' +
+      reglasBase +
       'Cliente actual: ' + senderName + '.';
+
+    if (MISTRAL_API_KEY) {
+      try {
+        const respMist = await fetch('https://api.mistral.ai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + MISTRAL_API_KEY },
+          body: JSON.stringify({
+            model: MISTRAL_CHAT_MODEL,
+            temperature: 0.6,
+            messages: [
+              { role: 'system', content: systemInstruction },
+              { role: 'user', content: String(incomingText || '') }
+            ]
+          })
+        });
+        if (respMist.ok) {
+          const dataMist = await respMist.json();
+          const textoMist = dataMist?.choices?.[0]?.message?.content;
+          if (textoMist && textoMist.trim()) return textoMist.trim();
+        } else {
+          console.error('⚠️ Error Mistral chat (' + MISTRAL_CHAT_MODEL + '):', respMist.status, (await respMist.text()).slice(0, 300));
+        }
+      } catch (errMist) {
+        console.error('Error Mistral chat, usando Gemini de respaldo:', errMist.message);
+      }
+    }
+
+    if (!GEMINI_API_KEY) return null;
 
     const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
     let texto = null;
@@ -735,387 +784,319 @@ async function generateAIResponse(ownerId, incomingText, senderName, remoteJid) 
 
     return texto ? texto.trim() : null;
   } catch (err) {
-    console.error('Error IA Gemini:', err.message);
+    console.error('Error IA (Mistral/Gemini):', err.message);
     return null;
   }
 }
-
 // ==========================================
-// 6. MOTOR WHATSAPP MULTI-SESIÓN (BAILEYS)
+// 6. ENDPOINTS INTERNOS PARA EL MOTOR WHATSAPP (bot.js)
+// bot.js (mismo proceso) llama aquí con la cabecera x-internal-key.
 // ==========================================
-const waSessions = new Map();
+const waBot = require('./bot');
+const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY || crypto.randomBytes(24).toString('hex');
 
-async function startWhatsAppSession(sessionKey, ownerId) {
-  let acc = await dbGet("SELECT * FROM whatsapp_accounts WHERE session_key = ?", [sessionKey]);
-  if (!acc && typeof sessionKey === 'number') {
-    acc = await dbGet("SELECT * FROM whatsapp_accounts WHERE id = ?", [sessionKey]);
+function authenticateInternal(req, res, next) {
+  if (req.headers['x-internal-key'] !== INTERNAL_API_KEY) {
+    return res.status(401).json({ error: 'Clave interna inválida' });
   }
-  if (!acc) return;
+  next();
+}
 
-  const keyReal = acc.session_key;
-  const ownerReal = ownerId || acc.owner_id;
-
-  const prev = waSessions.get(keyReal);
-  if (prev && prev.sock) {
-    try { prev.sock.end(); } catch (_) {}
-  }
-  waSessions.set(keyReal, { sock: null, status: 'connecting', qr: null });
-
-  const sessionFolder = path.join(SESSIONS_DIR, keyReal);
-  fs.mkdirSync(sessionFolder, { recursive: true });
-
-  await dbRun("UPDATE whatsapp_accounts SET status = 'connecting' WHERE session_key = ?", [keyReal]);
-  io.to('owner_' + ownerReal).emit('wa_status', { sessionKey: keyReal, status: 'connecting', qr: null });
-
+app.post('/internal/wa/status', authenticateInternal, async function(req, res) {
   try {
-    const { state, saveCreds } = await useMultiFileAuthState(sessionFolder);
-    const { version } = await fetchLatestBaileysVersion().catch(function() {
-      return { version: [2, 3000, 1015901307] };
-    });
+    const { sessionKey, ownerId, status, phone, qr } = req.body;
+    if (!sessionKey) return res.status(400).json({ error: 'sessionKey requerido' });
 
-    const sock = makeWASocket({
-      version: version,
-      auth: state,
-      logger: pino({ level: 'silent' }),
-      printQRInTerminal: false,
-      browser: ['NeonBit Cloud', 'Chrome', '128.0.0.0'],
-      connectTimeoutMs: 60000,
-      defaultQueryTimeoutMs: 60000,
-      syncFullHistory: false
-    });
-
-    waSessions.set(keyReal, { sock: sock, status: 'connecting', qr: null });
-    sock.ev.on('creds.update', saveCreds);
-
-    sock.ev.on('connection.update', async function(update) {
-      const { connection, lastDisconnect, qr } = update;
-
-      if (qr) {
-        try {
-          const qrDataUrl = await QRCode.toDataURL(qr, { width: 320, margin: 2 });
-          waSessions.set(keyReal, { sock: sock, status: 'qr', qr: qrDataUrl });
-          await dbRun("UPDATE whatsapp_accounts SET status = 'qr' WHERE session_key = ?", [keyReal]);
-          io.to('owner_' + ownerReal).emit('wa_qr', { sessionKey: keyReal, qr: qrDataUrl });
-          io.to('owner_' + ownerReal).emit('wa_status', { sessionKey: keyReal, status: 'qr', qr: qrDataUrl });
-          console.log('📱 QR generado correctamente para:', keyReal);
-        } catch (errQr) {
-          console.error('❌ Error generando imagen QR:', errQr.message);
-        }
-      }
-
-      if (connection === 'open') {
-        const rawJid = sock.user?.id || '';
-        const phone = rawJid.split(':')[0].split('@')[0];
-        waSessions.set(keyReal, { sock: sock, status: 'connected', qr: null });
-        await dbRun(
-          "UPDATE whatsapp_accounts SET status = 'connected', phone_number = ? WHERE session_key = ?",
-          [phone, keyReal]
-        );
-        io.to('owner_' + ownerReal).emit('wa_status', { sessionKey: keyReal, status: 'connected', phone: phone });
-        console.log('✅ WhatsApp conectado en ' + keyReal + ' (' + phone + ')');
-      }
-
-      if (connection === 'close') {
-        const statusCode = lastDisconnect?.error?.output?.statusCode;
-        const msgClose = lastDisconnect?.error?.message || '';
-        console.warn('⚠️ WhatsApp cerrado [' + keyReal + '] | Código:', statusCode, msgClose);
-
-        const loggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
-        if (loggedOut) {
-          waSessions.delete(keyReal);
-          try { fs.rmSync(sessionFolder, { recursive: true, force: true }); } catch (_) {}
-          await dbRun(
-            "UPDATE whatsapp_accounts SET status = 'disconnected', phone_number = NULL WHERE session_key = ?",
-            [keyReal]
-          );
-          io.to('owner_' + ownerReal).emit('wa_status', { sessionKey: keyReal, status: 'disconnected' });
-        } else {
-          waSessions.set(keyReal, { sock: null, status: 'connecting', qr: null });
-          await dbRun("UPDATE whatsapp_accounts SET status = 'connecting' WHERE session_key = ?", [keyReal]);
-          const delayReconex = (statusCode === 515 || statusCode === DisconnectReason.restartRequired) ? 1000 : 4000;
-          setTimeout(function() { startWhatsAppSession(keyReal, ownerReal); }, delayReconex);
-        }
-      }
-    });
-
-    const mensajesWsProcesados = new Set();
-
-    sock.ev.on('messages.upsert', async function(m) {
-      if (m.type !== 'notify') return;
-      for (const msg of m.messages) {
-        try {
-          if (!msg.message || msg.key.fromMe) continue;
-          const msgId = msg.key.id || '';
-          if (msgId && mensajesWsProcesados.has(msgId)) continue;
-          if (msgId) {
-            mensajesWsProcesados.add(msgId);
-            if (mensajesWsProcesados.size > 1000) {
-              const primero = mensajesWsProcesados.values().next().value;
-              mensajesWsProcesados.delete(primero);
-            }
-          }
-
-          const remoteJid = msg.key.remoteJid || '';
-          if (!remoteJid || remoteJid.endsWith('@g.us') || remoteJid === 'status@broadcast') continue;
-
-          const senderName = msg.pushName || remoteJid.split('@')[0];
-          const cleanPhone = remoteJid.split('@')[0];
-          const nowIso = new Date().toISOString();
-
-          const textBody =
-            msg.message.conversation ||
-            msg.message.extendedTextMessage?.text ||
-            msg.message.imageMessage?.caption ||
-            '';
-
-          const existeC = await dbGet("SELECT id FROM contacts WHERE owner_id = ? AND phone = ?", [ownerReal, cleanPhone]);
-          if (!existeC) {
-            await dbRun("INSERT INTO contacts (owner_id, name, phone, tag) VALUES (?, ?, ?, 'WhatsApp')", [ownerReal, senderName, cleanPhone]);
-          }
-
-          let perfil = await dbGet("SELECT * FROM wa_client_profiles WHERE remote_jid = ?", [remoteJid]);
-          if (!perfil) {
-            await dbRun(
-              "INSERT OR IGNORE INTO wa_client_profiles (remote_jid, phone, name, updated_at) VALUES (?, ?, ?, ?)",
-              [remoteJid, cleanPhone, senderName, nowIso]
-            );
-            perfil = { remote_jid: remoteJid, phone: cleanPhone, name: senderName, last_player_id: '', last_game: '', last_package: '' };
-          }
-
-          const matchId = textBody.match(/\b(\d{7,12})\b/);
-          const idDetectado = matchId ? matchId[1] : (perfil.last_player_id || '');
-
-          let juegoDetectado = perfil.last_game || 'Free Fire';
-          if (/blood\s*strike/i.test(textBody)) juegoDetectado = 'Blood Strike';
-          else if (/call\s*of\s*duty|cod/i.test(textBody)) juegoDetectado = 'Call of Duty Mobile';
-          else if (/roblox/i.test(textBody)) juegoDetectado = 'Roblox';
-          else if (/free\s*fire/i.test(textBody)) juegoDetectado = 'Free Fire';
-
-          if (idDetectado !== perfil.last_player_id || juegoDetectado !== perfil.last_game) {
-            await dbRun(
-              "UPDATE wa_client_profiles SET name = ?, last_player_id = ?, last_game = ?, updated_at = ? WHERE remote_jid = ?",
-              [senderName, idDetectado, juegoDetectado, nowIso, remoteJid]
-            );
-            perfil.last_player_id = idDetectado;
-            perfil.last_game = juegoDetectado;
-          }
-
-          if (idDetectado) {
-            const ordenSinId = await dbGet(
-              "SELECT * FROM store_orders WHERE origen = 'WhatsApp' AND player_id = 'PENDIENTE_ID' AND estado = 'pendiente' AND notas LIKE ? ORDER BY id DESC LIMIT 1",
-              ['%' + cleanPhone + '%']
-            );
-            if (ordenSinId) {
-              await dbRun(
-                "UPDATE store_orders SET player_id = ?, updated_at = ? WHERE id = ?",
-                [idDetectado, nowIso, ordenSinId.id]
-              );
-              const cfgAutoWs2 = await dbGet("SELECT value FROM app_settings WHERE key = 'auto_ws'").catch(function() { return null; });
-              if (cfgAutoWs2 && cfgAutoWs2.value === '1') {
-                const ordenLista = await dbGet("SELECT * FROM store_orders WHERE id = ?", [ordenSinId.id]);
-                ejecutarEntregaStoreOrder(ordenLista).then(async function(rAuto) {
-                  const txtAuto = '⚡ ¡ID `' + idDetectado + '` recibido! Tu recarga fue procesada automáticamente:\n' + rAuto.mensaje;
-                  await sock.sendMessage(remoteJid, { text: txtAuto });
-                  await dbRun(
-                    "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
-                    [ownerReal, keyReal, remoteJid, senderName, txtAuto]
-                  );
-                }).catch(function() {});
-              }
-            }
-          }
-
-          if (msg.message.imageMessage) {
-            const bufferImg = await downloadMediaMessage(msg, 'buffer', {});
-            const mimeImg = msg.message.imageMessage.mimetype || 'image/jpeg';
-            const base64Img = 'data:' + mimeImg + ';base64,' + bufferImg.toString('base64');
-
-            const tempFileName = 'ws_' + Date.now() + '_' + cleanPhone.slice(-4) + '.jpg';
-            fs.writeFileSync(path.join(CAPTURES_DIR, tempFileName), bufferImg);
-            const captureUrl = '/captures/' + tempFileName;
-
-            await dbRun(
-              "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, media_url, is_ai) VALUES (?, ?, 'in', ?, ?, ?, ?, 0)",
-              [ownerReal, keyReal, remoteJid, senderName, textBody || '📷 Comprobante enviado', captureUrl]
-            );
-            io.to('owner_' + ownerReal).emit('wa_message', { sessionKey: keyReal, contactName: senderName, body: '📷 Envió una imagen', remoteJid: remoteJid });
-
-            const datosCap = await analizarComprobanteConGemini(base64Img, mimeImg);
-
-            if (datosCap.esComprobanteValido === false || datosCap.estaCompleto === false || datosCap.posibleEdicion === true) {
-              const motivo = datosCap.motivoRechazo || datosCap.motivoEdicion || 'El comprobante está incompleto o no es válido.';
-              const msgRechazo = '⚠️ No pudimos validar esa captura: ' + motivo + '\nPor favor envía la captura completa y legible del pago.';
-              await sock.sendMessage(remoteJid, { text: msgRechazo });
-              await dbRun(
-                "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
-                [ownerReal, keyReal, remoteJid, senderName, msgRechazo]
-              );
-              continue;
-            }
-
-            const refDigitos = String(datosCap.referencia || '').replace(/\D/g, '');
-            const refLimpia = refDigitos.length >= 6 ? refDigitos.slice(-6) : ('WS' + Date.now().toString().slice(-6));
-            if (refDigitos.length >= 6) {
-              const ordenDup = await dbGet(
-                "SELECT id, paquete, created_at FROM store_orders WHERE (referencia = ? OR referencia LIKE ?) AND estado != 'rechazada'",
-                [refLimpia, '%' + refLimpia]
-              );
-              if (ordenDup) {
-                const msgDup = '⚠️ *Comprobante repetido:* Esta referencia (*#' + refLimpia + '*) ya fue registrada anteriormente en la Orden *#' + ordenDup.id + '* (' + ordenDup.paquete + ').\nPor favor envía un comprobante nuevo de una transferencia reciente.';
-                await sock.sendMessage(remoteJid, { text: msgDup });
-                await dbRun(
-                  "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
-                  [ownerReal, keyReal, remoteJid, senderName, msgDup]
-                );
-                continue;
-              }
-            }
-
-            const rowUbi = await dbGet("SELECT value FROM app_settings WHERE key = 'ubi_email'").catch(function() { return null; });
-            const rowBin = await dbGet("SELECT value FROM app_settings WHERE key = 'binance_id'").catch(function() { return null; });
-            const rowTel = await dbGet("SELECT value FROM app_settings WHERE key = 'pago_movil_telefono'").catch(function() { return null; });
-            const rowCed = await dbGet("SELECT value FROM app_settings WHERE key = 'pago_movil_cedula'").catch(function() { return null; });
-
-            const telPanel = String(rowTel?.value || '').replace(/\D/g, '').slice(-10);
-            const cedPanel = String(rowCed?.value || '').replace(/\D/g, '');
-            const miTel = (telPanel && telPanel !== '04120000000') ? telPanel : String(process.env.MI_TELEFONO_PM || '').replace(/\D/g, '').slice(-10);
-            const miCed = (cedPanel && cedPanel !== '00000000') ? cedPanel : String(process.env.MI_CEDULA_PM || '').replace(/\D/g, '');
-            const miBinance = String(rowBin?.value || process.env.MI_BINANCE_ID || '').trim().toLowerCase();
-            const miUbi = String(rowUbi?.value || process.env.MI_UBI_EMAIL || '').trim().toLowerCase();
-
-            const telCap = String(datosCap.telefonoDestino || '').replace(/\D/g, '').slice(-10);
-            const cedCap = String(datosCap.cedulaDestino || '').replace(/\D/g, '');
-            const binCap = String(datosCap.destinoBinance || '').trim().toLowerCase();
-            const ubiCap = String(datosCap.destinoUbi || '').trim().toLowerCase();
-            const rawTodo = JSON.stringify(datosCap).toLowerCase();
-
-            const esUbi = /ubi/i.test(datosCap.banco || '') || Boolean(ubiCap) || (miUbi && rawTodo.includes(miUbi));
-            const esBinance = !esUbi && (/binance/i.test(datosCap.banco || '') || Boolean(binCap));
-
-            let destinoValido = true;
-            if (esUbi && miUbi && ubiCap && !ubiCap.includes(miUbi) && !rawTodo.includes(miUbi)) destinoValido = false;
-            else if (esBinance && miBinance && binCap && !binCap.includes(miBinance)) destinoValido = false;
-            else if (!esUbi && !esBinance && (telCap || cedCap)) {
-              const okTel = miTel && telCap === miTel;
-              const okCed = miCed && cedCap.includes(miCed);
-              if (!okTel && !okCed) destinoValido = false;
-            }
-
-            if (!destinoValido) {
-              const msgDest = '⚠️ Los datos del destinatario en esa captura no coinciden con nuestras cuentas oficiales de NeonBit. Verifica el número/correo e intenta de nuevo.';
-              await sock.sendMessage(remoteJid, { text: msgDest });
-              await dbRun(
-                "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
-                [ownerReal, keyReal, remoteJid, senderName, msgDest]
-              );
-              continue;
-            }
-
-            const montoBs = Number(datosCap.montoNumerico) || 0;
-            let paqueteElegido = perfil.last_package || ('Pago Bs. ' + montoBs.toFixed(2));
-            let productIdElegido = FREEFIRE_DIRECT_ID;
-            const juegoRow = await dbGet("SELECT central_id, paquetes_json FROM store_games WHERE nombre = ?", [juegoDetectado]);
-            if (juegoRow && juegoRow.paquetes_json) {
-              try {
-                const listaPkgs = JSON.parse(juegoRow.paquetes_json);
-                const matchPkg = listaPkgs.find(function(p) { return Math.abs(Number(p.precio) - montoBs) <= 25; });
-                if (matchPkg) {
-                  paqueteElegido = matchPkg.cantidad;
-                  productIdElegido = matchPkg.central_id || juegoRow.central_id || FREEFIRE_DIRECT_ID;
-                }
-              } catch (_) {}
-            }
-
-            const playerFinal = idDetectado || 'PENDIENTE_ID';
-            const infoOrder = await dbRun(
-              "INSERT INTO store_orders (origen, juego, paquete, product_id, cantidad, total_bs, player_id, nickname, fecha_pago, banco_origen, referencia, monto_leido_ia, capture_url, notas, estado) VALUES ('WhatsApp', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente')",
-              [
-                juegoDetectado,
-                paqueteElegido,
-                productIdElegido,
-                String(montoBs.toFixed(2)),
-                playerFinal,
-                senderName,
-                datosCap.fechaHora || nowIso,
-                datosCap.banco || 'WhatsApp Pago',
-                refLimpia,
-                'Bs. ' + montoBs.toFixed(2),
-                captureUrl,
-                'WhatsApp: +' + cleanPhone
-              ]
-            );
-
-            io.emit('nueva_recarga_web', {
-              id: infoOrder.lastID,
-              jugador: senderName + ' (' + playerFinal + ')',
-              paquete: paqueteElegido,
-              origen: 'WhatsApp'
-            });
-
-            const cfgAutoWs = await dbGet("SELECT value FROM app_settings WHERE key = 'auto_ws'").catch(function() { return null; });
-            let msgEntregaAuto = '';
-            if (cfgAutoWs && cfgAutoWs.value === '1' && playerFinal !== 'PENDIENTE_ID') {
-              const ordenWs = await dbGet("SELECT * FROM store_orders WHERE id = ?", [infoOrder.lastID]);
-              if (ordenWs) {
-                try {
-                  const resAuto = await ejecutarEntregaStoreOrder(ordenWs);
-                  msgEntregaAuto = '\n⚡ *Entrega automática:* ' + resAuto.mensaje;
-                } catch (errAutoWs) {
-                  console.error('⚠️ Error auto-aprobando WS #' + infoOrder.lastID + ':', errAutoWs.message);
-                }
-              }
-            }
-
-            const avisoId = playerFinal === 'PENDIENTE_ID'
-              ? '\n⚠️ Solo nos falta tu *ID de jugador* para enviarte los diamantes al instante, escríbelo por aquí.'
-              : '\n🎮 *ID registrado:* `' + playerFinal + '` (' + juegoDetectado + ').' + (msgEntregaAuto || ' Ya estamos procesando tu recarga.');
-
-            const msgConfirmacionPago = '✅ ¡Pago verificado por el equipo de NeonBit!\n🧾 *Ref:* ' + refLimpia + ' | *Monto:* Bs. ' + montoBs.toFixed(2) + avisoId;
-            await sock.sendMessage(remoteJid, { text: msgConfirmacionPago });
-            await dbRun(
-              "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
-              [ownerReal, keyReal, remoteJid, senderName, msgConfirmacionPago]
-            );
-            continue;
-          }
-
-          if (textBody.trim()) {
-            await dbRun(
-              "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'in', ?, ?, ?, 0)",
-              [ownerReal, keyReal, remoteJid, senderName, textBody]
-            );
-            io.to('owner_' + ownerReal).emit('wa_message', { sessionKey: keyReal, contactName: senderName, body: textBody });
-            const aiReply = await generateAIResponse(ownerReal, textBody, senderName, remoteJid);
-            if (aiReply) {
-              await sock.sendMessage(remoteJid, { text: aiReply });
-              await dbRun(
-                "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
-                [ownerReal, keyReal, remoteJid, senderName, aiReply]
-              );
-            }
-          }
-        } catch (errMsg) {
-          console.error('Error procesando mensaje entrante WS:', errMsg.message);
-        }
-      }
-    });
-  } catch (errStart) {
-    console.error('❌ Error iniciando Baileys [' + keyReal + ']:', errStart);
-    waSessions.set(keyReal, { sock: null, status: 'disconnected', qr: null });
-    await dbRun("UPDATE whatsapp_accounts SET status = 'disconnected' WHERE session_key = ?", [keyReal]);
-    io.to('owner_' + ownerReal).emit('wa_status', { sessionKey: keyReal, status: 'disconnected' });
-  }
-}
-
-async function restoreSavedWhatsAppSessions() {
-  const accounts = await dbAll("SELECT * FROM whatsapp_accounts WHERE status = 'connected'");
-  for (const acc of accounts) {
-    const sessionPath = path.join(SESSIONS_DIR, acc.session_key);
-    if (fs.existsSync(sessionPath)) {
-      startWhatsAppSession(acc.session_key, acc.owner_id).catch(function() {});
+    if (status === 'connected') {
+      await dbRun("UPDATE whatsapp_accounts SET status = 'connected', phone_number = ? WHERE session_key = ?", [phone || null, sessionKey]);
+      io.to('owner_' + ownerId).emit('wa_status', { sessionKey: sessionKey, status: 'connected', phone: phone });
+    } else if (status === 'qr') {
+      await dbRun("UPDATE whatsapp_accounts SET status = 'qr' WHERE session_key = ?", [sessionKey]);
+      io.to('owner_' + ownerId).emit('wa_qr', { sessionKey: sessionKey, qr: qr });
+      io.to('owner_' + ownerId).emit('wa_status', { sessionKey: sessionKey, status: 'qr', qr: qr });
+    } else if (status === 'disconnected') {
+      await dbRun("UPDATE whatsapp_accounts SET status = 'disconnected', phone_number = NULL WHERE session_key = ?", [sessionKey]);
+      io.to('owner_' + ownerId).emit('wa_status', { sessionKey: sessionKey, status: 'disconnected' });
+    } else {
+      await dbRun("UPDATE whatsapp_accounts SET status = 'connecting' WHERE session_key = ?", [sessionKey]);
+      io.to('owner_' + ownerId).emit('wa_status', { sessionKey: sessionKey, status: 'connecting', qr: null });
     }
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
   }
-}
+});
+
+app.post('/internal/wa/sessions-to-restore', authenticateInternal, async function(req, res) {
+  try {
+    const accounts = await dbAll("SELECT * FROM whatsapp_accounts WHERE status = 'connected'");
+    res.json({ ok: true, accounts: accounts });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/internal/wa/incoming-text', authenticateInternal, async function(req, res) {
+  try {
+    const { ownerId, sessionKey, remoteJid, senderName, cleanPhone, text } = req.body;
+    const nowIso = new Date().toISOString();
+    const respuestas = [];
+
+    const existeC = await dbGet("SELECT id FROM contacts WHERE owner_id = ? AND phone = ?", [ownerId, cleanPhone]);
+    if (!existeC) {
+      await dbRun("INSERT INTO contacts (owner_id, name, phone, tag) VALUES (?, ?, ?, 'WhatsApp')", [ownerId, senderName, cleanPhone]);
+    }
+
+    let perfil = await dbGet("SELECT * FROM wa_client_profiles WHERE remote_jid = ?", [remoteJid]);
+    if (!perfil) {
+      await dbRun(
+        "INSERT OR IGNORE INTO wa_client_profiles (remote_jid, phone, name, updated_at) VALUES (?, ?, ?, ?)",
+        [remoteJid, cleanPhone, senderName, nowIso]
+      );
+      perfil = { remote_jid: remoteJid, phone: cleanPhone, name: senderName, last_player_id: '', last_game: '', last_package: '' };
+    }
+
+    const matchId = text.match(/\b(\d{7,12})\b/);
+    const idDetectado = matchId ? matchId[1] : (perfil.last_player_id || '');
+
+    let juegoDetectado = perfil.last_game || 'Free Fire';
+    if (/blood\s*strike/i.test(text)) juegoDetectado = 'Blood Strike';
+    else if (/call\s*of\s*duty|cod/i.test(text)) juegoDetectado = 'Call of Duty Mobile';
+    else if (/roblox/i.test(text)) juegoDetectado = 'Roblox';
+    else if (/free\s*fire/i.test(text)) juegoDetectado = 'Free Fire';
+
+    if (idDetectado !== perfil.last_player_id || juegoDetectado !== perfil.last_game) {
+      await dbRun(
+        "UPDATE wa_client_profiles SET name = ?, last_player_id = ?, last_game = ?, updated_at = ? WHERE remote_jid = ?",
+        [senderName, idDetectado, juegoDetectado, nowIso, remoteJid]
+      );
+      perfil.last_player_id = idDetectado;
+      perfil.last_game = juegoDetectado;
+    }
+
+    let autoMsg = '';
+    if (idDetectado) {
+      const ordenSinId = await dbGet(
+        "SELECT * FROM store_orders WHERE origen = 'WhatsApp' AND player_id = 'PENDIENTE_ID' AND estado = 'pendiente' AND notas LIKE ? ORDER BY id DESC LIMIT 1",
+        ['%' + cleanPhone + '%']
+      );
+      if (ordenSinId) {
+        await dbRun(
+          "UPDATE store_orders SET player_id = ?, updated_at = ? WHERE id = ?",
+          [idDetectado, nowIso, ordenSinId.id]
+        );
+        const cfgAutoWs2 = await dbGet("SELECT value FROM app_settings WHERE key = 'auto_ws'").catch(function() { return null; });
+        if (cfgAutoWs2 && cfgAutoWs2.value === '1') {
+          const ordenLista = await dbGet("SELECT * FROM store_orders WHERE id = ?", [ordenSinId.id]);
+          try {
+            const rAuto = await ejecutarEntregaStoreOrder(ordenLista);
+            autoMsg = '⚡ ¡ID `' + idDetectado + '` recibido! Tu recarga fue procesada automáticamente:\n' + rAuto.mensaje;
+          } catch (_) {}
+        }
+      }
+    }
+
+    await dbRun(
+      "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'in', ?, ?, ?, 0)",
+      [ownerId, sessionKey, remoteJid, senderName, text]
+    );
+    io.to('owner_' + ownerId).emit('wa_message', { sessionKey: sessionKey, contactName: senderName, body: text });
+
+    const aiReply = await generateAIResponse(ownerId, text, senderName, remoteJid);
+    if (aiReply) {
+      respuestas.push(aiReply);
+      await dbRun(
+        "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
+        [ownerId, sessionKey, remoteJid, senderName, aiReply]
+      );
+    }
+    if (autoMsg) respuestas.push(autoMsg);
+
+    res.json({ ok: true, replies: respuestas });
+  } catch (e) {
+    console.error('Error en /internal/wa/incoming-text:', e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+app.post('/internal/wa/incoming-image', authenticateInternal, async function(req, res) {
+  try {
+    const { ownerId, sessionKey, remoteJid, senderName, cleanPhone, imageBase64, mimeType, caption } = req.body;
+    const nowIso = new Date().toISOString();
+
+    const base64Solo = String(imageBase64).includes(',') ? String(imageBase64).split(',')[1] : String(imageBase64);
+    const bufferImg = Buffer.from(base64Solo, 'base64');
+    const tempFileName = 'ws_' + Date.now() + '_' + String(cleanPhone).slice(-4) + '.jpg';
+    fs.writeFileSync(path.join(CAPTURES_DIR, tempFileName), bufferImg);
+    const captureUrl = '/captures/' + tempFileName;
+
+    await dbRun(
+      "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, media_url, is_ai) VALUES (?, ?, 'in', ?, ?, ?, ?, 0)",
+      [ownerId, sessionKey, remoteJid, senderName, caption || '📷 Comprobante enviado', captureUrl]
+    );
+    io.to('owner_' + ownerId).emit('wa_message', { sessionKey: sessionKey, contactName: senderName, body: '📷 Envió una imagen', remoteJid: remoteJid });
+
+    const respuestas = [];
+
+    let autoMsg = '';
+    const perfil = await dbGet("SELECT * FROM wa_client_profiles WHERE remote_jid = ?", [remoteJid]);
+    const idDetectado = perfil ? perfil.last_player_id : '';
+    const juegoDetectado = (perfil && perfil.last_game) || 'Free Fire';
+
+    if (idDetectado) {
+      const ordenSinId = await dbGet(
+        "SELECT * FROM store_orders WHERE origen = 'WhatsApp' AND player_id = 'PENDIENTE_ID' AND estado = 'pendiente' AND notas LIKE ? ORDER BY id DESC LIMIT 1",
+        ['%' + cleanPhone + '%']
+      );
+      if (ordenSinId) {
+        await dbRun(
+          "UPDATE store_orders SET player_id = ?, updated_at = ? WHERE id = ?",
+          [idDetectado, nowIso, ordenSinId.id]
+        );
+        const cfgAutoWs2 = await dbGet("SELECT value FROM app_settings WHERE key = 'auto_ws'").catch(function() { return null; });
+        if (cfgAutoWs2 && cfgAutoWs2.value === '1') {
+          const ordenLista = await dbGet("SELECT * FROM store_orders WHERE id = ?", [ordenSinId.id]);
+          try {
+            const rAuto = await ejecutarEntregaStoreOrder(ordenLista);
+            autoMsg = '⚡ ¡ID `' + idDetectado + '` recibido! Tu recarga fue procesada automáticamente:\n' + rAuto.mensaje;
+          } catch (_) {}
+        }
+      }
+    }
+
+    const datosCap = await analizarComprobanteConGemini(imageBase64, mimeType);
+
+    if (datosCap.esComprobanteValido === false || datosCap.estaCompleto === false || datosCap.posibleEdicion === true) {
+      const motivo = datosCap.motivoRechazo || datosCap.motivoEdicion || 'El comprobante está incompleto o no es válido.';
+      respuestas.push('⚠️ No pudimos validar esa captura: ' + motivo + '\nPor favor envía la captura completa y legible del pago.');
+      if (autoMsg) respuestas.push(autoMsg);
+      return res.json({ ok: true, replies: respuestas });
+    }
+
+    const refDigitos = String(datosCap.referencia || '').replace(/\D/g, '');
+    const refLimpia = refDigitos.length >= 6 ? refDigitos.slice(-6) : ('WS' + Date.now().toString().slice(-6));
+    if (refDigitos.length >= 6) {
+      const ordenDup = await dbGet(
+        "SELECT id, paquete, created_at FROM store_orders WHERE (referencia = ? OR referencia LIKE ?) AND estado != 'rechazada'",
+        [refLimpia, '%' + refLimpia]
+      );
+      if (ordenDup) {
+        respuestas.push('⚠️ *Comprobante repetido:* Esta referencia (*#' + refLimpia + '*) ya fue registrada anteriormente en la Orden *#' + ordenDup.id + '* (' + ordenDup.paquete + ').\nPor favor envía un comprobante nuevo de una transferencia reciente.');
+        if (autoMsg) respuestas.push(autoMsg);
+        return res.json({ ok: true, replies: respuestas });
+      }
+    }
+
+    const rowUbi = await dbGet("SELECT value FROM app_settings WHERE key = 'ubi_email'").catch(function() { return null; });
+    const rowBin = await dbGet("SELECT value FROM app_settings WHERE key = 'binance_id'").catch(function() { return null; });
+    const rowTel = await dbGet("SELECT value FROM app_settings WHERE key = 'pago_movil_telefono'").catch(function() { return null; });
+    const rowCed = await dbGet("SELECT value FROM app_settings WHERE key = 'pago_movil_cedula'").catch(function() { return null; });
+
+    const telPanel = String(rowTel?.value || '').replace(/\D/g, '').slice(-10);
+    const cedPanel = String(rowCed?.value || '').replace(/\D/g, '');
+    const miTel = (telPanel && telPanel !== '04120000000') ? telPanel : String(process.env.MI_TELEFONO_PM || '').replace(/\D/g, '').slice(-10);
+    const miCed = (cedPanel && cedPanel !== '00000000') ? cedPanel : String(process.env.MI_CEDULA_PM || '').replace(/\D/g, '');
+    const miBinance = String(rowBin?.value || process.env.MI_BINANCE_ID || '').trim().toLowerCase();
+    const miUbi = String(rowUbi?.value || process.env.MI_UBI_EMAIL || '').trim().toLowerCase();
+
+    const telCap = String(datosCap.telefonoDestino || '').replace(/\D/g, '').slice(-10);
+    const cedCap = String(datosCap.cedulaDestino || '').replace(/\D/g, '');
+    const binCap = String(datosCap.destinoBinance || '').trim().toLowerCase();
+    const ubiCap = String(datosCap.destinoUbi || '').trim().toLowerCase();
+    const rawTodo = JSON.stringify(datosCap).toLowerCase();
+
+    const esUbi = /ubi/i.test(datosCap.banco || '') || Boolean(ubiCap) || (miUbi && rawTodo.includes(miUbi));
+    const esBinance = !esUbi && (/binance/i.test(datosCap.banco || '') || Boolean(binCap));
+
+    let destinoValido = true;
+    if (esUbi && miUbi && ubiCap && !ubiCap.includes(miUbi) && !rawTodo.includes(miUbi)) destinoValido = false;
+    else if (esBinance && miBinance && binCap && !binCap.includes(miBinance)) destinoValido = false;
+    else if (!esUbi && !esBinance && (telCap || cedCap)) {
+      const okTel = miTel && telCap === miTel;
+      const okCed = miCed && cedCap.includes(miCed);
+      if (!okTel && !okCed) destinoValido = false;
+    }
+
+    if (!destinoValido) {
+      respuestas.push('⚠️ Los datos del destinatario en esa captura no coinciden con nuestras cuentas oficiales de NeonBit. Verifica el número/correo e intenta de nuevo.');
+      if (autoMsg) respuestas.push(autoMsg);
+      return res.json({ ok: true, replies: respuestas });
+    }
+
+    const montoBs = Number(datosCap.montoNumerico) || 0;
+    let paqueteElegido = (perfil && perfil.last_package) || ('Pago Bs. ' + montoBs.toFixed(2));
+    let productIdElegido = FREEFIRE_DIRECT_ID;
+    const juegoRow = await dbGet("SELECT central_id, paquetes_json FROM store_games WHERE nombre = ?", [juegoDetectado]);
+    if (juegoRow && juegoRow.paquetes_json) {
+      try {
+        const listaPkgs = JSON.parse(juegoRow.paquetes_json);
+        const matchPkg = listaPkgs.find(function(p) { return Math.abs(Number(p.precio) - montoBs) <= 25; });
+        if (matchPkg) {
+          paqueteElegido = matchPkg.cantidad;
+          productIdElegido = matchPkg.central_id || juegoRow.central_id || FREEFIRE_DIRECT_ID;
+        }
+      } catch (_) {}
+    }
+
+    const playerFinal = idDetectado || 'PENDIENTE_ID';
+    const infoOrder = await dbRun(
+      "INSERT INTO store_orders (origen, juego, paquete, product_id, cantidad, total_bs, player_id, nickname, fecha_pago, banco_origen, referencia, monto_leido_ia, capture_url, notas, estado) VALUES ('WhatsApp', ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendiente')",
+      [
+        juegoDetectado,
+        paqueteElegido,
+        productIdElegido,
+        String(montoBs.toFixed(2)),
+        playerFinal,
+        senderName,
+        datosCap.fechaHora || nowIso,
+        datosCap.banco || 'WhatsApp Pago',
+        refLimpia,
+        'Bs. ' + montoBs.toFixed(2),
+        captureUrl,
+        'WhatsApp: +' + cleanPhone
+      ]
+    );
+
+    io.emit('nueva_recarga_web', {
+      id: infoOrder.lastID,
+      jugador: senderName + ' (' + playerFinal + ')',
+      paquete: paqueteElegido,
+      origen: 'WhatsApp'
+    });
+
+    const cfgAutoWs = await dbGet("SELECT value FROM app_settings WHERE key = 'auto_ws'").catch(function() { return null; });
+    let msgEntregaAuto = '';
+    if (cfgAutoWs && cfgAutoWs.value === '1' && playerFinal !== 'PENDIENTE_ID') {
+      const ordenWs = await dbGet("SELECT * FROM store_orders WHERE id = ?", [infoOrder.lastID]);
+      if (ordenWs) {
+        try {
+          const resAuto = await ejecutarEntregaStoreOrder(ordenWs);
+          msgEntregaAuto = '\n⚡ *Entrega automática:* ' + resAuto.mensaje;
+        } catch (errAutoWs) {
+          console.error('⚠️ Error auto-aprobando WS #' + infoOrder.lastID + ':', errAutoWs.message);
+        }
+      }
+    }
+
+    const avisoId = playerFinal === 'PENDIENTE_ID'
+      ? '\n⚠️ Solo nos falta tu *ID de jugador* para enviarte los diamantes al instante, escríbelo por aquí.'
+      : '\n🎮 *ID registrado:* `' + playerFinal + '` (' + juegoDetectado + ').' + (msgEntregaAuto || ' Ya estamos procesando tu recarga.');
+
+    const msgConfirmacionPago = '✅ ¡Pago verificado por el equipo de NeonBit!\n🧾 *Ref:* ' + refLimpia + ' | *Monto:* Bs. ' + montoBs.toFixed(2) + avisoId;
+    respuestas.push(msgConfirmacionPago);
+    if (autoMsg) respuestas.push(autoMsg);
+
+    await dbRun(
+      "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 1)",
+      [ownerId, sessionKey, remoteJid, senderName, msgConfirmacionPago]
+    );
+
+    res.json({ ok: true, replies: respuestas });
+  } catch (e) {
+    console.error('Error en /internal/wa/incoming-image:', e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
 
 // ==========================================
 // 7. RUTAS API: AUTH Y FOTOS DE SEGURIDAD
@@ -1625,7 +1606,7 @@ app.post('/api/orders', authenticateToken, requirePerm('manage_pos'), async (req
 app.get('/api/whatsapp/accounts', authenticateToken, requirePerm('use_whatsapp'), async (req, res) => {
   const accounts = await dbAll("SELECT * FROM whatsapp_accounts WHERE owner_id = ?", [req.ownerId]);
   const enriched = accounts.map(acc => {
-    const live = waSessions.get(acc.session_key);
+    const live = waBot.getSessions().get(acc.session_key);
     return {
       ...acc,
       live_status: live ? live.status : acc.status,
@@ -1646,7 +1627,7 @@ app.post('/api/whatsapp/accounts', authenticateToken, requirePerm('use_whatsapp'
     "INSERT INTO whatsapp_accounts (owner_id, session_key, label, status) VALUES (?, ?, ?, 'connecting')",
     [req.ownerId, sessionKey, label]
   );
-  startWhatsAppSession(sessionKey, req.ownerId);
+  waBot.startSession(sessionKey, req.ownerId);
   await logAudit(req, 'Creó nueva sesión WhatsApp: ' + label, 'WhatsApp');
   res.json({ ok: true, sessionKey });
 });
@@ -1654,7 +1635,7 @@ app.post('/api/whatsapp/accounts', authenticateToken, requirePerm('use_whatsapp'
 app.post('/api/whatsapp/connect/:sessionKey', authenticateToken, requirePerm('use_whatsapp'), async (req, res) => {
   const acc = await dbGet("SELECT * FROM whatsapp_accounts WHERE session_key = ? AND owner_id = ?", [req.params.sessionKey, req.ownerId]);
   if (!acc) return res.status(404).json({ error: 'Sesión no encontrada' });
-  await startWhatsAppSession(acc.session_key, req.ownerId);
+  await waBot.startSession(acc.session_key, req.ownerId);
   res.json({ ok: true });
 });
 
@@ -1662,11 +1643,7 @@ app.delete('/api/whatsapp/accounts/:sessionKey', authenticateToken, requirePerm(
   const { sessionKey } = req.params;
   const acc = await dbGet("SELECT * FROM whatsapp_accounts WHERE session_key = ? AND owner_id = ?", [sessionKey, req.ownerId]);
   if (!acc) return res.status(404).json({ error: 'Sesión no encontrada' });
-  const live = waSessions.get(sessionKey);
-  if (live && live.sock) {
-    try { await live.sock.logout(); } catch (_) {}
-    waSessions.delete(sessionKey);
-  }
+  await waBot.logoutSession(sessionKey);
   const sessionPath = path.join(SESSIONS_DIR, sessionKey);
   fs.rmSync(sessionPath, { recursive: true, force: true });
   await dbRun("DELETE FROM whatsapp_accounts WHERE session_key = ?", [sessionKey]);
@@ -1676,13 +1653,12 @@ app.delete('/api/whatsapp/accounts/:sessionKey', authenticateToken, requirePerm(
 
 app.post('/api/whatsapp/send', authenticateToken, requirePerm('use_whatsapp'), async (req, res) => {
   const { sessionKey, phone, message } = req.body;
-  const live = waSessions.get(sessionKey);
-  if (!live || live.status !== 'connected') {
+  if (waBot.getSessionStatus(sessionKey) !== 'connected') {
     return res.status(400).json({ error: 'La línea de WhatsApp no está conectada.' });
   }
   const cleanPhone = String(phone).replace(/\D/g, '');
   const jid = cleanPhone + '@s.whatsapp.net';
-  await live.sock.sendMessage(jid, { text: message });
+  await waBot.sendText(sessionKey, jid, message);
   await dbRun(
     "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 0)",
     [req.ownerId, sessionKey, jid, cleanPhone, message]
@@ -1692,8 +1668,7 @@ app.post('/api/whatsapp/send', authenticateToken, requirePerm('use_whatsapp'), a
 
 app.post('/api/whatsapp/bulk', authenticateToken, requirePerm('send_bulk'), async (req, res) => {
   const { sessionKey, phones, message, delaySeconds } = req.body;
-  const live = waSessions.get(sessionKey);
-  if (!live || live.status !== 'connected') {
+  if (waBot.getSessionStatus(sessionKey) !== 'connected') {
     return res.status(400).json({ error: 'Conecta tu línea de WhatsApp antes de enviar.' });
   }
   if (!Array.isArray(phones) || !phones.length) {
@@ -1708,7 +1683,7 @@ app.post('/api/whatsapp/bulk', authenticateToken, requirePerm('send_bulk'), asyn
         const clean = String(rawPhone).replace(/\D/g, '');
         if (clean.length < 8) continue;
         const jid = clean + '@s.whatsapp.net';
-        await live.sock.sendMessage(jid, { text: message });
+        await waBot.sendText(sessionKey, jid, message);
         await dbRun(
           "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 0)",
           [req.ownerId, sessionKey, jid, clean, message]
@@ -1769,18 +1744,10 @@ app.post('/api/whatsapp/chats/:jid/reply', authenticateToken, requirePerm('use_w
     const text = String(req.body.text || '').trim();
     if (!text) return res.status(400).json({ error: 'Escribe un mensaje.' });
 
-    let sessionActiva = null;
-    let keyActiva = '';
-    for (const [k, v] of waSessions.entries()) {
-      if (v && v.status === 'connected' && v.sock) {
-        sessionActiva = v.sock;
-        keyActiva = k;
-        break;
-      }
-    }
-    if (!sessionActiva) return res.status(400).json({ error: 'No hay ninguna línea de WhatsApp conectada.' });
+    const keyActiva = waBot.firstConnectedKey();
+    if (!keyActiva) return res.status(400).json({ error: 'No hay ninguna línea de WhatsApp conectada.' });
 
-    await sessionActiva.sendMessage(jid, { text });
+    await waBot.sendText(keyActiva, jid, text);
     await dbRun(
       "INSERT INTO messages_log (owner_id, session_key, direction, remote_jid, contact_name, body, is_ai) VALUES (?, ?, 'out', ?, ?, ?, 0)",
       [req.ownerId, keyActiva, jid, jid.split('@')[0], text]
@@ -2797,6 +2764,37 @@ app.post('/api/verificar-id', async function(req, res) {
   }
 });
 
+async function analizarComprobanteConMistral(base64Data, tipoMime, promptAuditoria) {
+  if (!MISTRAL_API_KEY) return '';
+  try {
+    const resp = await fetch('https://api.mistral.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + MISTRAL_API_KEY },
+      body: JSON.stringify({
+        model: MISTRAL_VISION_MODEL,
+        temperature: 0.1,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: promptAuditoria + '\n\nResponde ÚNICAMENTE con el objeto JSON válido, sin markdown ni texto extra.' },
+            { type: 'image_url', image_url: 'data:' + tipoMime + ';base64,' + base64Data }
+          ]
+        }]
+      })
+    });
+    if (!resp.ok) {
+      console.error('⚠️ HTTP Error Mistral visión (' + MISTRAL_VISION_MODEL + '):', resp.status, (await resp.text()).slice(0, 300));
+      return '';
+    }
+    const dataMist = await resp.json();
+    const contenido = dataMist?.choices?.[0]?.message?.content || '';
+    return typeof contenido === 'string' ? contenido : '';
+  } catch (errMist) {
+    console.error('Error Mistral visión:', errMist.message);
+    return '';
+  }
+}
+
 const geminiReceiptCache = new Map();
 
 async function analizarComprobanteConGemini(imagenBase64, mimeType) {
@@ -2839,10 +2837,11 @@ async function analizarComprobanteConGemini(imagenBase64, mimeType) {
     '4. En "montoNumerico", devuelve el número en formato decimal estándar (ejemplo: si dice "Bs. 1.540,50" devuelve 1540.50).\n' +
     '5. Extrae con exactitud los datos del DESTINATARIO (a quién le cayó el dinero): teléfono, cédula/RIF o correo/ID de Binance.';
 
+  let textoRaw = await analizarComprobanteConMistral(base64Data, tipoMime, promptAuditoria);
   const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
-  let textoRaw = '';
 
   for (const modelo of modelos) {
+    if (textoRaw.trim()) break;
     const urlGemini = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${GEMINI_API_KEY}`;
     const resp = await fetch(urlGemini, {
       method: 'POST',
@@ -4090,8 +4089,9 @@ app.use((err, req, res, next) => {
 });
 
 initDatabase().then(async () => {
-  await restoreSavedWhatsAppSessions();
+  waBot.init({ port: PORT, internalKey: INTERNAL_API_KEY, sessionsDir: SESSIONS_DIR });
   server.listen(PORT, () => {
+    waBot.restoreSessions().catch(function() {});
     console.log('🚀 NeonBit Server corriendo en http://localhost:' + PORT);
   });
 });
