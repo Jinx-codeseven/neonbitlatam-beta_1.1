@@ -731,7 +731,7 @@ async function generateAIResponse(ownerId, incomingText, senderName, remoteJid) 
     let texto = null;
 
     if (GEMINI_API_KEY) {
-      const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 
       for (const modelo of modelos) {
         const urlGem = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${GEMINI_API_KEY}`;
@@ -2880,7 +2880,7 @@ async function analizarComprobanteConGemini(imagenBase64, mimeType) {
     '5. Extrae con exactitud los datos del DESTINATARIO (a quién le cayó el dinero): teléfono, cédula/RIF o correo/ID de Binance.';
 
   let textoRaw = '';
-  const modelos = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 
   for (const modelo of modelos) {
     if (textoRaw.trim()) break;
