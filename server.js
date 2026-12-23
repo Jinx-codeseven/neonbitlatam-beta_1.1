@@ -3369,7 +3369,6 @@ var rechazarOrdenHandler = async function(req, res) {
       [motivo, actor, new Date().toISOString(), orden.id]
     );
     await logAudit(req, 'Rechazó recarga #' + orden.id, 'Recargas Web', motivo);
-    io.emit('nueva_recarga_web', { id: orden.id, estado: 'rechazada' });
     return res.json({ ok: true, mensaje: '❌ Orden #' + orden.id + ' rechazada.', orden: { id: orden.id, estado: 'rechazada', motivo_rechazo: motivo } });
   } catch (e) {
     return res.status(400).json({ ok: false, error: 'Error rechazando orden: ' + e.message });
