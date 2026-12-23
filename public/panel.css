@@ -3250,3 +3250,19 @@ button[onclick*="addStoreBannerRow"]:hover {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* ==========================================
+   TIPOGRAFÍA UNIFICADA EN FORMULARIO DE JUEGO
+   ========================================== */
+#form-juego-catalogo .manual-neon-input {
+    font-family: 'Montserrat', sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+}
+
+#form-juego-catalogo .manual-neon-input::placeholder {
+    font-family: 'Montserrat', sans-serif !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+}
