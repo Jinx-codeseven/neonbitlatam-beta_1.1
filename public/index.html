@@ -81,6 +81,14 @@
             .nb-ver-mas:hover { color: #00b4ff; border-color: #00b4ff; box-shadow: 0 0 12px rgba(0,180,255,.25); }
             .nb-buscador-oculto { display: none; }
             #input-buscador-home.nb-buscador-visible { display: block; flex: 1 1 0; min-width: 0; width: auto; max-width: none; margin: 0; }
+
+            .solo-pc, .solo-cel { display: inline-flex; align-items: center; gap: 8px; }
+            @media (max-width: 768px) {
+                .solo-pc { display: none !important; }
+            }
+            @media (min-width: 769px) {
+                .solo-cel { display: none !important; }
+            }
             @media (max-width: 768px) {
                 .nav-bar { position: relative; }
                 .nb-menu-btn { display: flex; }
@@ -328,7 +336,8 @@ window.addEventListener('resize', () => {
         </div>
 
         <div class="nav-status-badge">
-            <span class="nav-status-dot"></span> Recargas 24/7
+            <span class="solo-pc"><span class="nav-status-dot"></span> Recargas 24/7</span>
+            <span class="solo-cel"><span class="nav-status-dot"></span> 24/7</span>
         </div>
     </nav>
 
