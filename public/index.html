@@ -38,8 +38,14 @@
             .nb-pay-dot { width: 7px; height: 7px; border-radius: 99px; background: #fbbf24; }
             .nb-pay-dot.pm { background: #22c55e; }
             .nb-footer-copy { max-width: 1200px; margin: 0 auto; padding: 16px 24px 22px; text-align: center; font-size: .72rem; color: #64748b; }
-            @media (max-width: 860px) { .nb-footer-inner { grid-template-columns: 1fr 1fr; } .nb-footer-bar { flex-direction: column; } }
-            @media (max-width: 520px) { .nb-footer-inner { grid-template-columns: 1fr; } }
+            .nb-pay-chips { display: flex; align-items: center; gap: 10px; }
+            @media (max-width: 860px) {
+                .nb-footer-inner { grid-template-columns: 1fr; text-align: center; gap: 34px; }
+                .nb-footer-brand p { margin: 0 auto; }
+                .nb-footer-social { justify-content: center; }
+                .nb-footer-bar { flex-direction: column; }
+                .nb-footer-pay { flex-direction: column; gap: 12px; }
+            }
 
             .nb-nav-links { display: none; gap: 28px; align-items: center; }
             .nb-nav-links a { font-size: .88rem; font-weight: 700; color: #cbd5e1; text-decoration: none; transition: color .2s; letter-spacing: .02em; }
@@ -561,8 +567,10 @@ window.addEventListener('resize', () => {
 
         <div class="nb-footer-pay">
             ACEPTAMOS:
-            <span class="nb-pay-chip"><span class="nb-pay-dot"></span>Binance Pay</span>
-            <span class="nb-pay-chip"><span class="nb-pay-dot pm"></span>Pago M&oacute;vil</span>
+            <span class="nb-pay-chips">
+                <span class="nb-pay-chip"><span class="nb-pay-dot"></span>Binance Pay</span>
+                <span class="nb-pay-chip"><span class="nb-pay-dot pm"></span>Pago M&oacute;vil</span>
+            </span>
         </div>
     </div>
 
