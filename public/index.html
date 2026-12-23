@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang='es'>
+
+
+    <head>
+        <meta charset='utf-8'>
+        <meta name='viewport' content='width=device-width, initial-scale=1'>
+        
+        <!-- 📌 CONEXIÓN REAL CORREGIDA PARA LAS FUENTES DE GOOGLE FONTS -->
+        <link rel="preconnect" href="https://googleapis.com">
+        <link rel="preconnect" href="https://gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+        <link rel="shortcut icon" href="bin/pageicon.ico" type="image/x-icon">
+        <link rel='stylesheet' href='style.css'>
+        <title>NeonBit</title>
+    </head>
+
+<script>
+document.addEventListener('DOMContentLoaded', async function aplicarAparienciaTienda() {
+
+    try {
+        const res = await fetch('/api/tienda/apariencia');
+        const data = await res.json();
+        if (!data.ok || !data.apariencia) return;
+
+const {
+    fondo_tipo,
+    fondo_url,
+    fondo_color,
+    gradiente_inicio,
+    gradiente_fin,
+    banner_tiempo,
+    banner_efecto,
+    banners
+} = data.apariencia;
+
+        const segundos = Math.max(1, Number(banner_tiempo) || 5);
+const efecto = String(banner_efecto || 'slide');
+
+
+const tipoFondo = fondo_tipo || 'imagen';
+
+document.body.style.backgroundColor = '';
+document.body.style.backgroundImage = 'none';
+
+if (tipoFondo === 'solido') {
+    document.body.style.backgroundColor = fondo_color || '#070b14';
+} else if (tipoFondo === 'degradado') {
+    document.body.style.backgroundImage =
+        'linear-gradient(135deg, ' +
+        (gradiente_inicio || '#070b14') + ', ' +
+        (gradiente_fin || '#131b36') + ')';
+} else {
+    document.body.style.backgroundImage =
+        'radial-gradient(circle at 15% 10%, rgba(0,154,243,.14), transparent 35%), ' +
+        'radial-gradient(circle at 85% 20%, rgba(181,33,224,.14), transparent 40%), ' +
+        'url("' + (fondo_url || 'bin/fondo3.png') + '")';
+
+    document.body.style.backgroundAttachment = 'fixed';
+    document.body.style.backgroundSize = 'cover';
+    document.body.style.backgroundPosition = 'center';
+}
+
+
+
+const track = document.getElementById('banner-track');
+const btnPrev = document.getElementById('banner-prev');
+const btnNext = document.getElementById('banner-next');
+
+const listaBanners = Array.isArray(banners) && banners.length
+    ? banners
+    : [{
+        fondo: 'bin/naruto2.png',
+        logo: '',
+        etiqueta: '',
+        enlace: ''
+    }];
+
+if (track) {
+    let indice = 0;
+    let bloqueado = false;
+
+    function crearBanner(b) {
+        return `
+            <div class="banner-slide" data-link="${b.enlace || ''}">
+                <img
+                    class="banner-image"
+                    src="${b.fondo || 'bin/naruto2.png'}"
+                    alt="Banner NeonBit"
+                    onerror="this.src='bin/naruto2.png'"
+                >
+                ${
+                    b.logo && b.logo.trim()
+                        ? `<img class="banner-logo" src="${b.logo}" alt="">`
+                        : ''
+                }
+                ${
+                    b.etiqueta && b.etiqueta.trim()
+                        ? `<h3 class="banner-label">${b.etiqueta}</h3>`
+                        : ''
+                }
+            </div>
+        `;
+    }
+
+    track.innerHTML =
+        listaBanners.map(crearBanner).join('') +
+        crearBanner(listaBanners[0]);
+
+    const slides = Array.from(track.children);
+    const total = listaBanners.length;
+
+    function ajustarAnchoBanners() {
+    const anchoBanner = track.parentElement.clientWidth;
+
+    Array.from(track.children).forEach(slide => {
+        slide.style.width = `${anchoBanner}px`;
+        slide.style.minWidth = `${anchoBanner}px`;
+    });
+
+    track.style.transform =
+        `translate3d(-${indice * anchoBanner}px, 0, 0)`;
+}
+
+ajustarAnchoBanners();
+
+function moverSiguiente() {
+    if (bloqueado || total <= 1) return;
+
+    bloqueado = true;
+    indice++;
+
+    const anchoBanner = track.parentElement.clientWidth;
+
+    track.style.transition = 'transform 0.45s ease-in-out';
+    track.style.transform =
+        `translate3d(-${indice * anchoBanner}px, 0, 0)`;
+
+    setTimeout(() => {
+        if (indice >= total) {
+            track.style.transition = 'none';
+            indice = 0;
+            track.style.transform = 'translate3d(0, 0, 0)';
+        }
+
+        bloqueado = false;
+    }, 470);
+}
+
+
+    btnNext?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        moverSiguiente();
+    });
+
+    // También avanza hacia adelante, no retrocede
+    btnPrev?.addEventListener('click', (event) => {
+        event.stopPropagation();
+        moverSiguiente();
+    });
+
+    slides.forEach(slide => {
+        slide.addEventListener('click', () => {
+            const enlace = slide.dataset.link;
+            if (enlace) window.location.href = enlace;
+        });
+    });
+
+    if (total > 1) {
+        setInterval(moverSiguiente, segundos * 1000);
+    }
+
+window.addEventListener('resize', () => {
+    track.style.transition = 'none';
+    ajustarAnchoBanners();
+});
+
+}
+
+} catch (error) {
+    console.error('Error cargando la apariencia de la tienda:', error);
+}
+});
+</script>
+
+
+
+
+<body>
+    <nav class="nav-bar">
+        <div class="bar-name">
+            <a href="index.html">
+                <h2 class="nametext">NEON<span class="nametext2">BIT</span></h2>
+            </a>
+        </div>
+        <div class="nav-status-badge">
+            <span class="nav-status-dot"></span> Recargas 24/7
+        </div>
+    </nav>
+
+    <div class="contenedor-padre">
+        <div class="parte-izquierda">
+
+            <!-- BANNER HERO -->
+<!-- BANNER HERO -->
+<div class="imagetitle">
+    <div id="banner-track" class="banner-track"></div>
+
+    <button id="banner-prev" class="banner-arrow banner-prev" type="button">‹</button>
+    <button id="banner-next" class="banner-arrow banner-next" type="button">›</button>
+</div>
+
+
+
+
+            <!-- CATEGORÍAS -->
+            <div class="barraContenido">
+                <a href="#juegos" class="barraContenido-items-a active" onclick="filtrarCategoria('juegos', this, event)">
+                    <img src="bin/Recargas_Iconos-menu_120p.webp" alt="Juegos">
+                    <h2 class="barraContenido-itemstext">Juegos</h2>
+                </a>
+
+                <a href="#giftcard" class="barraContenido-items-a" onclick="filtrarCategoria('giftcard', this, event)">
+                    <img src="bin/Giftcard_Iconos-menu_120p.webp" alt="Giftcard">
+                    <h2 class="barraContenido-itemstext">Giftcard</h2>
+                </a>
+
+                <a href="#apps" class="barraContenido-items-a" onclick="filtrarCategoria('apps', this, event)">
+                    <img src="bin/Apps_Iconos-menu_120p.webp" alt="Apps">
+                    <h2 class="barraContenido-itemstext">Apps</h2>
+                </a>
+
+                <a href="#suscripciones" class="barraContenido-items-a" onclick="filtrarCategoria('suscripciones', this, event)">
+                    <img src="bin/suscripciones_Iconos_120p.webp" alt="Suscripciones">
+                    <h2 class="barraContenido-itemstext">Gitcards</h2>
+                </a>
+
+                <a href="#programas" class="barraContenido-items-a programas-menu" onclick="filtrarCategoria('programas', this, event)">
+                    <img src="bin/programas_Iconos-menu_120p.webp" alt="Programas">
+                    <h2 class="barraContenido-itemstext">Programas</h2>
+                </a>
+            </div>
+
+            <!-- ENCABEZADO + BUSCADOR -->
+            <div class="seccion-header-juegos">
+                <div class="seccion-titulo-badge" id="titulo-categoria">Recargas Directas</div>
+                <input type="text" id="input-buscador-home" class="buscador-juegos-input" placeholder="Buscar..." onkeyup="filtrarJuegosHome(this.value)">
+            </div>
+
+            <!-- AVISO CATEGORÍA PRÓXIMAMENTE -->
+            <div id="aviso-proximamente" style="display:none; text-align:center; padding:45px 20px; background:rgba(12,16,28,0.85); border:1px solid rgba(0,180,255,0.3); border-radius:16px; max-width:1000px; margin:0 auto;">
+                <p style="font-size:1.1rem; font-weight:700; color:#38bdf8; margin-bottom:6px;">🚀 Sección en actualización</p>
+                <p style="font-size:0.88rem; color:#94a3b8;">Pronto habilitaremos recargas automáticas para esta categoría.</p>
+            </div>
+
+            <!-- CUADRÍCULA DE JUEGOS -->
+            <div class="juegospopulares" id="grid-juegos">
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=freefire">
+                        <img class="juegospopulares-1" src="bin/freefiregoogleplay10-2026.webp" alt="Free Fire">
+                    </a>
+                    <a href="buy.html?juego=freefire" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Free Fire</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=bloodstrike">
+                        <img class="juegospopulares-1" src="bin/bloodstrikegoogleplay10-2026.png" alt="Blood Strike">
+                    </a>
+                    <a href="buy.html?juego=bloodstrike" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Blood Strike</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=pubg">
+                        <img class="juegospopulares-1" src="bin/pubgmobilelogo.png" alt="PUBG Mobile">
+                    </a>
+                    <a href="buy.html?juego=pubg" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">PUBG Mobile</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=arenabreakout">
+                        <img class="juegospopulares-1" src="bin/arenabreakoutlogo.png" alt="Arena Breakout">
+                    </a>
+                    <a href="buy.html?juego=arenabreakout" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Arena Breakout</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos giftcard">
+                    <a href="buy.html?juego=roblox">
+                        <img class="juegospopulares-1" src="bin/roblox.jpg" alt="Roblox">
+                    </a>
+                    <a href="buy.html?juego=roblox" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Roblox</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=mobilelegends">
+                        <img class="juegospopulares-1" src="bin/mobilelegendslogo.png" alt="Mobile Legends">
+                    </a>
+                    <a href="buy.html?juego=mobilelegends" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Mobile Legends</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos">
+                    <a href="buy.html?juego=honorofkings">
+                        <img class="juegospopulares-1" src="bin/honorofkingslogo.png" alt="Honor of Kings">
+                    </a>
+                    <a href="buy.html?juego=honorofkings" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Honor of Kings</h2>
+                    </a>
+                </div>
+
+                <div class="juegopopular" data-cat="juegos giftcard">
+                    <a href="buy.html?juego=fortnite">
+                        <img class="juegospopulares-1" src="bin/fortnitelogo.png" alt="Fortnite">
+                    </a>
+                    <a href="buy.html?juego=fortnite" style="aspect-ratio:auto;">
+                        <h2 class="juegospopulares-text">Fortnite</h2>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+        let categoriaActualHome = 'juegos';
+
+        function escapeHtmlHome(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        async function cargarJuegosTiendaHome() {
+            const grid = document.getElementById('grid-juegos');
+            if (!grid) return;
+
+            try {
+                const res = await fetch('/api/tienda/juegos', { cache: 'no-store' });
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.juegos) && data.juegos.length > 0) {
+                    grid.innerHTML = data.juegos.map(j => {
+                        const slug = encodeURIComponent(j.slug || j.nombre.toLowerCase().replace(/\s+/g, ''));
+                        const cat = escapeHtmlHome(j.categoria || 'juegos');
+                        const logo = escapeHtmlHome(j.logo);
+                        const nombre = escapeHtmlHome(j.nombre);
+                        return (
+                            '<div class="juegopopular" data-cat="' + cat + '">' +
+                                '<a href="buy.html?juego=' + slug + '">' +
+                                    '<img class="juegospopulares-1" src="' + logo + '" alt="' + nombre + '">' +
+                                '</a>' +
+                                '<a href="buy.html?juego=' + slug + '" style="aspect-ratio:auto;">' +
+                                    '<h2 class="juegospopulares-text">' + nombre + '</h2>' +
+                                '</a>' +
+                            '</div>'
+                        );
+                    }).join('');
+                }
+            } catch (e) {
+                console.warn('Usando catálogo estático de respaldo:', e);
+            }
+
+            filtrarCategoria(categoriaActualHome, document.querySelector('.barraContenido-items-a.active'));
+        }
+
+        function filtrarJuegosHome(texto) {
+            const q = texto.toLowerCase().trim();
+            document.getElementById('aviso-proximamente').style.display = 'none';
+            document.getElementById('grid-juegos').style.display = 'grid';
+            document.querySelectorAll('.juegopopular').forEach(card => {
+                const nombre = card.innerText.toLowerCase();
+                card.style.display = nombre.includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        function filtrarCategoria(cat, el, e) {
+            if (e) e.preventDefault();
+            categoriaActualHome = cat;
+            document.querySelectorAll('.barraContenido-items-a').forEach(btn => btn.classList.remove('active'));
+            if (el) el.classList.add('active');
+            document.getElementById('input-buscador-home').value = '';
+
+            const titulos = {
+                juegos: 'Catálogo',
+                giftcard: 'Tarjetas de Regalo & Pines',
+                apps: 'Aplicaciones',
+                suscripciones: 'Suscripciones',
+                programas: 'Programas & Licencias'
+            };
+            document.getElementById('titulo-categoria').textContent = titulos[cat] || 'Catálogo';
+
+            const cards = document.querySelectorAll('.juegopopular');
+            let visibles = 0;
+            cards.forEach(card => {
+                const cats = (card.getAttribute('data-cat') || '').split(' ');
+                if (cats.includes(cat)) {
+                    card.style.display = 'flex';
+                    visibles++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            document.getElementById('grid-juegos').style.display = visibles > 0 ? 'grid' : 'none';
+            document.getElementById('aviso-proximamente').style.display = visibles > 0 ? 'none' : 'block';
+        }
+
+        document.addEventListener('DOMContentLoaded', cargarJuegosTiendaHome);
+    </script>
+</body>
+</html>
