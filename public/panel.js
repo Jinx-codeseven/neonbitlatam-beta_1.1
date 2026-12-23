@@ -1170,8 +1170,30 @@ async function saveGameCatalogItem(e) {
     toast(editId ? 'Juego y paquetes actualizados' : 'Juego registrado con éxito');
 }
 
+function nbConfirm(titulo, mensaje, textoOk = 'Sí, Eliminar') {
+    return new Promise(resolve => {
+        const modal = document.getElementById('nb-confirm-modal');
+        if (!modal) return resolve(window.confirm(mensaje));
+        document.getElementById('nb-confirm-title').textContent = titulo;
+        document.getElementById('nb-confirm-msg').textContent = mensaje;
+        document.getElementById('nb-confirm-ok').textContent = textoOk;
+        modal.classList.remove('hidden');
+        const ok = document.getElementById('nb-confirm-ok');
+        const cancel = document.getElementById('nb-confirm-cancel');
+        const cerrar = (val) => {
+            modal.classList.add('hidden');
+            ok.onclick = null;
+            cancel.onclick = null;
+            resolve(val);
+        };
+        ok.onclick = () => cerrar(true);
+        cancel.onclick = () => cerrar(false);
+        modal.onclick = (e) => { if (e.target === modal) cerrar(false); };
+    });
+}
+
 async function deleteGameCatalogItem(id) {
-    if (!confirm('¿Eliminar este juego y todos sus paquetes?')) return;
+    if (!(await nbConfirm('Eliminar Juego', '¿Eliminar este juego y todos sus paquetes?'))) return;
     try {
         await api('/api/admin/juegos/' + encodeURIComponent(id), 'DELETE');
         await loadGamesCatalog();
@@ -1985,7 +2007,7 @@ async function saveProduct() {
 }
 
 async function deleteProduct(id) {
-    if (!confirm('¿Eliminar este producto?')) return;
+    if (!(await nbConfirm('Eliminar Producto', '¿Eliminar este producto?'))) return;
     await api('/api/products/' + id, 'DELETE');
     loadProducts();
     toast('Producto eliminado');
@@ -2129,7 +2151,7 @@ async function reconnectWA(sessionKey) {
 }
 
 async function deleteWA(sessionKey) {
-    if (!confirm('¿Desconectar y eliminar esta sesión?')) return;
+    if (!(await nbConfirm('Desconectar Sesión', '¿Desconectar y eliminar esta sesión de WhatsApp?'))) return;
     await api('/api/whatsapp/accounts/' + sessionKey, 'DELETE');
     loadWhatsAppAccounts();
 }
@@ -2532,7 +2554,7 @@ async function addSecurityPhoto(e) {
 }
 
 async function deleteSecPhoto(id) {
-    if (!confirm('¿Eliminar esta imagen de seguridad?')) return;
+    if (!(await nbConfirm('Eliminar Imagen', '¿Eliminar esta imagen de seguridad?'))) return;
     await api('/api/admin/security-photos/' + id, 'DELETE');
     loadSuperAdmin();
 }

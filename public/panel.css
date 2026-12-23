@@ -3408,3 +3408,119 @@ button[onclick*="addStoreBannerRow"]:hover {
 .pkg-card-mini {
     padding: 0.75rem 0.6rem !important;
 }
+
+/* ==========================================
+   MODAL DE CONFIRMACIÓN NEÓN (nb-confirm)
+   ========================================== */
+.nb-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.75);
+    backdrop-filter: blur(4px);
+    padding: 1rem;
+}
+
+.nb-confirm-overlay.hidden {
+    display: none;
+}
+
+.nb-confirm-box {
+    width: 100%;
+    max-width: 380px;
+    background: linear-gradient(165deg, #0d1323, #080d1c);
+    border: 1.5px solid rgba(236, 72, 153, 0.55);
+    border-radius: 1.4rem;
+    padding: 1.75rem 1.5rem;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(236, 72, 153, 0.22), 0 24px 60px rgba(0, 0, 0, 0.6);
+    animation: nbConfirmIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nbConfirmIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.nb-confirm-icon {
+    width: 3.4rem;
+    height: 3.4rem;
+    margin: 0 auto 0.9rem;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(244, 63, 94, 0.12);
+    border: 1.5px solid rgba(244, 63, 94, 0.45);
+    font-size: 1.4rem;
+}
+
+.nb-confirm-title {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0 0 0.5rem;
+}
+
+.nb-confirm-msg {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.55;
+    margin: 0 0 1.25rem;
+}
+
+.nb-confirm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.nb-btn-grad {
+    width: 100%;
+    padding: 0.8rem;
+    border: none;
+    border-radius: 0.9rem;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffffff;
+    background: linear-gradient(90deg, #ec4899, #8b5cf6 45%, #22d3ee);
+    box-shadow: 0 6px 20px rgba(236, 72, 153, 0.3);
+    transition: filter 0.2s ease, transform 0.15s ease;
+}
+
+.nb-btn-grad:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+.nb-btn-grad:active {
+    transform: scale(0.98);
+}
+
+.nb-btn-ghost {
+    width: 100%;
+    padding: 0.7rem;
+    border-radius: 0.9rem;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    color: #cbd5e1;
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nb-btn-ghost:hover {
+    background: rgba(51, 65, 85, 0.6);
+    color: #ffffff;
+}
